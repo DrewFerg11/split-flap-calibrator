@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/
+.ruff_cache/
+build/
+dist/
+
+# Camera pictures and controller backups can hold private details, so they stay on your computer
+runs/
+backup/
+*.jpg
+*.png
+
+# Local notes
+CLAUDE.local.md
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store

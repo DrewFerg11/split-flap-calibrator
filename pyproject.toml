@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=77", "setuptools-scm>=8"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "split_flap_calibrator"
+description = "Calibrates and checks a split-flap display with a webcam"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = ["numpy>=1.26", "opencv-python-headless>=4.10", "pyserial>=3.5"]
+license = "CC-BY-NC-SA-4.0"
+license-files = ["LICENSE.md", "LICENSES/*"]
+dynamic = ["version"]
+
+[project.urls]
+Source = "https://github.com/DrewFerg11/split-flap-calibrator"
+
+[project.scripts]
+sfcal = "split_flap_calibrator.cli:main"
+
+[project.optional-dependencies]
+dev = ["pytest>=8.4", "ruff>=0.12"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools_scm]
+fallback_version = "0.0.0"
+
+[tool.ruff]
+line-length = 120
+src = ["src", "tests"]
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
