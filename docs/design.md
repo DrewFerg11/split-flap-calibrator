@@ -65,10 +65,21 @@ encoder counts to the middle between two drops, so a module that isn't calibrate
 - **Stops.** A module that ends more than 0.3 flap from where it was sent is reported and not moved again.
 - **No artwork.** Such a flap counts as wrong only if both halves look like another flap on the drum. The rest are listed as not checked.
 
-## Saving offsets (after that)
+## Saving offsets
 
-Back up every module's settings, matched by hardware ID. Write the old settings with only `foff` changed, read them back, measure
-again. Undo writes the old ones back.
+`calibrate` measures, saves and measures again (`offsets.py`). Only this command and `undo` can save anything: the board refuses
+otherwise, and even then it only takes `foff` and `lead`.
+
+1. **Decide.** A module gets a new offset only if its flaps were recognized and its places round the drum agree within 0.3 flap.
+   Within 0.05 flap of the middle, nothing is changed.
+2. **Back up.** All settings of all measured modules go to a file, with each module's hardware ID. No file, no saving.
+3. **Save** `foff`, after checking that the same module is still at that address, and read it back. The brake lead from before the
+   run is saved with it: nudges change what a module has learned, and the controller stores all settings at once.
+4. **Prove.** Measure the changed modules again. An offset that doesn't end within 0.15 flap of the middle is put back. The same
+   happens when the camera or the cable fails half way.
+
+`undo` puts the offsets of a backup file back, without moving anything. It finds modules by hardware ID, since addresses can
+change, and leaves an offset alone that was changed after `calibrate`.
 
 ## Tested on recordings
 

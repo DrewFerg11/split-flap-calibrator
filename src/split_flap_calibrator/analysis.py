@@ -89,7 +89,6 @@ def combine(spots):
     return Offset(early, max(abs((s.reads - early + 0.5) % 1 - 0.5) for s in spots))
 
 
-def new_foff(foff, reads, shown, counts_per_flap, flaps):
-    """The offset that makes the place where the module reports `reads` the middle of flap `shown`."""
-    early = (reads - shown + flaps / 2) % flaps - flaps / 2
+def new_foff(foff, early, counts_per_flap):
+    """The offset for a module that now stops `early` flaps before the middle of the right one."""
     return round(foff + early * counts_per_flap)

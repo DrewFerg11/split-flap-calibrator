@@ -2,11 +2,14 @@
 
 import argparse
 import sys
+import tempfile
+from pathlib import Path
 
 from .artwork import ArtworkError, load_drums
 from .check import check
 from .faults import NOT_CHECKED
 from .measure import measure
+from .offsets import IN_THE_MIDDLE, BackupError, calibrate, read_backup, undo
 
 
 def addresses(text):
@@ -51,16 +54,44 @@ def report(modules, flaps_known):
         report_faults(m)
     if not flaps_known:
         print("Part of a flap only: a module that is off by whole flaps looks the same here. Add --flaps to tell.")
-    print("No settings were saved.")
 
 
-def run(board, camera, addresses, drums, full):
+def report_offsets(changes, left):
+    print("module  stopped early by      now   offset         result")
+    for c in changes:
+        now = "" if c.after is None else f"{c.after:+.2f}"
+        print(f"{c.address:>6}  {c.before:>+11.2f} flap  {now:>7}   {c.old:>5} > {c.new:<5}  {c.result}")
+    for address, why in sorted(left.items()):
+        print(f"{address:>6}  {'':>16}  {'':>7}   {'':>13}  not changed: {why}")
+
+
+def run(command, board, camera, addresses, drums, folder):
+    """Do what a command asks and print the result. Gives the exit code: 0 when every module is fine."""
+    if command == "calibrate":
+        modules, changes, left, _ = calibrate(board, camera, addresses, drums, folder)
+        report_offsets(changes, left)
+        fine = {c.address for c in changes if c.result == "saved"} | {
+            a for a, why in left.items() if why == IN_THE_MIDDLE
+        }
+        return 0 if fine == {m.address for m in modules} else 1
     modules = measure(board, camera, addresses, drums=drums)
-    return check(board, camera, modules) if full else modules
+    if command == "check":
+        check(board, camera, modules)
+    report(modules, flaps_known=bool(drums))
+    print("No settings were saved.")
+    return 1 if any(m.problem or (drums and m.early is None) for m in modules) else 0
+
+
+def add_port(real):
+    real.add_argument("--port", required=True, help="the controller's USB port, such as COM6 or /dev/ttyACM0")
+
+
+def add_folder(real):
+    real.add_argument("--backup", default="backup", help="the folder for the old settings (default: backup)")
 
 
 def add_real_board(real):
-    real.add_argument("--port", required=True, help="the controller's USB port, such as COM6 or /dev/ttyACM0")
+    add_port(real)
     real.add_argument("--camera", type=int, default=0)
     real.add_argument("--exposure", type=float, help="lock the exposure at this value (depends on the camera)")
     real.add_argument("--modules", type=addresses, required=True, help="addresses, such as 1-9")
@@ -80,8 +111,15 @@ def main(argv=None):
     commands = parser.add_subparsers(dest="command", required=True)
     add_real_board(commands.add_parser("measure", help="measure a real board (moves it, saves no settings)"))
     add_real_board(commands.add_parser("check", help="measure, then look at every flap (saves no settings)"))
+    saves = commands.add_parser("calibrate", help="measure, save new offsets and measure again; undo puts them back")
+    add_real_board(saves)
+    add_folder(saves)
+    back = commands.add_parser("undo", help="put back the offsets that calibrate changed (doesn't move anything)")
+    add_port(back)
+    add_folder(back)
+    back.add_argument("file", nargs="?", help="which file with old settings (default: the newest)")
     simulated = commands.add_parser("sim", help="measure a simulated 3 x 3 board")
-    simulated.add_argument("--check", action="store_true", help="look at every flap too")
+    simulated.add_argument("--run", choices=["measure", "check", "calibrate"], default="measure")
     simulated.add_argument("--seed", type=int, default=0)
     options = parser.parse_args(argv)
 
@@ -89,31 +127,51 @@ def main(argv=None):
         from .sim import SimBoard, demo_drums
 
         board = SimBoard(options.seed)
-        drums = demo_drums()
-        modules = run(board, board, list(board.early), drums, options.check)
-    else:
-        from .board import SerialBoard
-        from .camera import Camera
+        with tempfile.TemporaryDirectory() as folder:
+            return run(options.run, board, board, list(board.early), demo_drums(), folder)
 
-        if options.command == "check" and options.flaps is None:
-            parser.error("check needs --flaps, to know what every flap should show")
-        if options.outlines and not options.flaps:
-            parser.error("--outlines needs --flaps")
-        try:  # before anything moves
-            drums = load_drums(options.flaps, dict(options.outlines)) if options.flaps is not None else []
-        except (ArtworkError, OSError) as error:
-            parser.error(f"can't use the flap list: {error}")
-        board = SerialBoard(options.port)
+    from .board import BoardError, SerialBoard
+
+    if options.command == "undo":
+        file = options.file or max(Path(options.backup).glob("offsets-*.json"), default=None)
+        if file is None:
+            parser.error(f"there are no old settings in {options.backup}")
         try:
-            camera = Camera(options.camera, exposure=options.exposure)
-            try:
-                modules = run(board, camera, options.modules, drums, options.command == "check")
-            finally:
-                camera.close()
+            read_backup(file)
+        except (BackupError, OSError) as error:
+            parser.error(str(error))
+        board = SerialBoard(options.port, may_save=True)
+        try:
+            results = undo(board, file)
         finally:
             board.close()
-    report(modules, flaps_known=bool(drums))
-    return 1 if any(m.problem or (drums and m.early is None) for m in modules) else 0
+        for address, uid, result in results:
+            print(f"module {address or '?'} ({uid}): {result}")
+        return 0
+
+    from .camera import Camera, CameraError
+
+    if options.command != "measure" and options.flaps is None:
+        parser.error(f"{options.command} needs --flaps, to know what every flap should show")
+    if options.outlines and not options.flaps:
+        parser.error("--outlines needs --flaps")
+    try:  # before anything moves
+        drums = load_drums(options.flaps, dict(options.outlines)) if options.flaps is not None else []
+    except (ArtworkError, OSError) as error:
+        parser.error(f"can't use the flap list: {error}")
+    folder = getattr(options, "backup", None)
+    board = SerialBoard(options.port, may_save=options.command == "calibrate")
+    try:
+        camera = Camera(options.camera, exposure=options.exposure)
+        try:
+            return run(options.command, board, camera, options.modules, drums, folder)
+        finally:
+            camera.close()
+    except (BoardError, CameraError) as error:
+        print(f"Stopped: {error}", file=sys.stderr)
+        return 1
+    finally:
+        board.close()
 
 
 if __name__ == "__main__":

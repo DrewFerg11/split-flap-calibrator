@@ -1,6 +1,6 @@
 import pytest
 
-from split_flap_calibrator.board import SerialBoard, Settings, parse_status
+from split_flap_calibrator.board import BoardError, SerialBoard, Settings, parse_status
 
 LINE = "[3] move   flap  5.62  count  -12345  duty   40%  I   45 mA (peak 60)  hall -  enum 1\r\n"
 
@@ -22,10 +22,31 @@ class FakePort:
         return reply
 
 
-def board(reply=b""):
+def board(reply=b"", may_save=False):
     result = SerialBoard.__new__(SerialBoard)
-    result.port = FakePort(reply)
+    result.port, result.may_save = FakePort(reply), may_save
     return result
+
+
+class Console(FakePort):
+    """Answers like the controller. lost: how many times saving goes wrong first."""
+
+    def __init__(self, lost=0):
+        super().__init__()
+        self.foff, self.lost = 8142, lost
+
+    def write(self, data):
+        super().write(data)
+        words = data.decode().split()
+        if words[1] == "cfg":
+            values = {"cpr": 10856, "flaps": 52, "lead": 23, "foff": self.foff}
+            self.reply = "".join(f"  {name:<6} {value:>7}   help\r\n" for name, value in values.items()).encode()
+        elif words[1] == "set" and self.lost:
+            self.lost -= 1
+            self.reply = b"[3] stored settings not fully pushed yet (bus errors): command not sent, try again\r\n"
+        elif words[1] == "set":
+            self.foff = int(words[3])
+            self.reply = b"[3] idle   flap  5.62  count   12345  duty\r\n[3] saved\r\n"
 
 
 def test_status_line():
@@ -40,9 +61,8 @@ def test_half_a_status_line_is_not_a_status():
 
 
 def test_settings():
-    reply = (
-        b"  cpr      10856   encoder counts per drum rev\r\n  flaps       52   flaps\r\n  foff      8142   counts\r\n"
-    )
+    lines = ("cpr      10856   encoder counts per drum rev", "flaps       52   flaps", "lead        23   counts")
+    reply = "".join(f"  {line}\r\n" for line in (*lines, "foff      8142   counts")).encode()
     assert board(reply).settings(1) == Settings(10856, 52, 8142)
 
 
@@ -56,3 +76,33 @@ def test_commands_that_change_settings_are_refused(command):
     with pytest.raises(ValueError):
         subject.ask(command, 0)
     assert subject.port.sent == []
+
+
+@pytest.mark.parametrize(("may_save", "name"), [(False, "foff"), (True, "cpr"), (True, "foff 1\n1 set cpr")])
+def test_saving_needs_permission_and_a_known_setting(may_save, name):
+    subject = board(may_save=may_save)
+    with pytest.raises(ValueError):
+        subject.save_setting(1, name, 3)
+    assert subject.port.sent == []
+
+
+def test_a_setting_is_saved_and_read_back():
+    subject = board(may_save=True)
+    subject.port = Console(lost=2)
+    subject.save_setting(3, "foff", 8200)
+    assert subject.port.foff == 8200 and subject.port.sent.count(b"3 set foff 8200\n") == 3
+    assert subject.all_settings(3) == {"cpr": 10856, "flaps": 52, "lead": 23, "foff": 8200}
+
+
+def test_a_setting_that_does_not_stick_is_an_error():
+    subject = board(may_save=True)
+    subject.port = Console(lost=9)
+    with pytest.raises(BoardError, match="didn't save foff"):
+        subject.save_setting(3, "foff", 8200)
+
+
+def test_hardware_id():
+    assert board(b"[3] fw 5  uid 0a1b2c3d-00000001-ffffffff\r\n").uid(3) == "0a1b2c3d-00000001-ffffffff"
+    assert board(b"[3] no reply\r\n").uid(3, missing=None) is None
+    with pytest.raises(BoardError):
+        board(b"[3] fw 5  uid 0a1b2c3d-00000001-fffff").uid(3)  # cut off

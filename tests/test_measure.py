@@ -3,6 +3,7 @@ from dataclasses import replace
 
 import pytest
 
+from split_flap_calibrator import camera
 from split_flap_calibrator.analysis import Spot
 from split_flap_calibrator.cli import main
 from split_flap_calibrator.match import Place
@@ -85,6 +86,24 @@ def test_a_full_check_needs_a_flap_list(capsys):
     with pytest.raises(SystemExit):
         main(["check", "--port", "none", "--modules", "1"])
     assert "check needs --flaps" in capsys.readouterr().err
+
+
+def test_a_camera_that_does_not_open_is_one_line_and_not_a_traceback(monkeypatch, capsys):
+    class Board(SimBoard):
+        def __init__(self, port, may_save):
+            super().__init__()
+
+        def close(self):
+            print("closed")
+
+    def broken(*args, **options):
+        raise camera.CameraError("camera 0 didn't open")
+
+    monkeypatch.setattr("split_flap_calibrator.board.SerialBoard", Board)
+    monkeypatch.setattr(camera, "Camera", broken)
+    assert main(["measure", "--port", "none", "--modules", "1"]) == 1
+    printed = capsys.readouterr()
+    assert printed.err == "Stopped: camera 0 didn't open\n" and printed.out == "closed\n"
 
 
 BAD_LISTS = ["not json", "{}", "[]", "5", "null"] + [
