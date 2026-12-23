@@ -3,6 +3,8 @@ import json
 import threading
 import time
 
+import cv2
+import numpy as np
 import pytest
 
 from split_flap_calibrator.server import Service, make_server
@@ -115,6 +117,35 @@ def test_a_page_that_sends_no_pictures_ends_the_run(serve):
     _, state = page.call("GET", "/api/state")
     assert not state["running"] and state["error"].startswith("no pictures from the page")
     assert page.start("measure", [1])[0] == 200
+
+
+def test_a_late_picture_never_counts_for_the_next_run(serve, monkeypatch):
+    page, service = serve(SimBoard(0))
+    runner, decode = service.runner, cv2.imdecode
+    decoding, go_on, taken = threading.Event(), threading.Event(), []
+
+    def slow(*args):
+        decoding.set()
+        go_on.wait(10)
+        return decode(*args)
+
+    def wanted():
+        page.start("measure", [9])
+        with runner.news:
+            assert runner.news.wait_for(lambda: runner.state["wanted"], 10)
+            return runner.state["wanted"]
+
+    monkeypatch.setattr(cv2, "imdecode", slow)
+    old, data = wanted(), cv2.imencode(".jpg", np.zeros((90, 160, 3), np.uint8))[1].tobytes()
+    late = threading.Thread(target=lambda: taken.append(runner.deliver(page.owner, old, data)))
+    late.start()
+    assert decoding.wait(5)
+    runner.finish(10)
+    new = wanted()
+    go_on.set()
+    late.join(5)
+    assert taken == [False] and new != old and runner.arrived is None
+    runner.finish(10)
 
 
 def test_undo_and_a_run_never_mix(serve):

@@ -32,6 +32,7 @@ class Runner:
         self.thread = None
         self.stopping = False
         self.arrived = None
+        self.asked = 0  # numbers the pictures asked for, on through all runs: a late one never fits a newer run
         self.state = {"running": False, "owner": None, "doing": "", "pictures": 0, "wanted": None}
         self.state |= {"result": None, "error": None}
 
@@ -118,7 +119,7 @@ class Runner:
 
     def picture(self):
         with self.news:
-            number = self.state["pictures"] + 1
+            self.asked = number = self.asked + 1
             self._tell(wanted=number)
             end = time.monotonic() + self.patience
             while self.arrived is None or self.arrived[0] != number:
@@ -127,20 +128,26 @@ class Runner:
                 if not self.news.wait(end - time.monotonic()) and time.monotonic() > end:
                     raise CameraError("no pictures from the page: keep it open and in front of other windows")
             picture = self.arrived[1]
-            self._tell(wanted=None, pictures=number)
+            self._tell(wanted=None, pictures=self.state["pictures"] + 1)
         if self.stopping:
             raise Stopped
         return picture
 
     def deliver(self, owner, number, data):
         """A picture from the page, as a JPEG file. False when nobody waits for it."""
+
+        def late():
+            return owner != self.state["owner"] or number != self.state["wanted"]
+
         with self.news:
-            if owner != self.state["owner"] or number != self.state["wanted"]:
+            if late():
                 return False
         picture = cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_COLOR)
         if picture is None:
             raise ValueError("that isn't a picture")
         with self.news:
+            if late():  # decoding takes a moment
+                return False
             self.arrived = (number, picture)
             self.news.notify_all()
         return True
