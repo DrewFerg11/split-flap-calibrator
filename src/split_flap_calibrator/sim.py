@@ -45,6 +45,9 @@ class SimBoard:
         """Counted from 1 along the rows. A real board's addresses can be in another order."""
         return address
 
+    def layout(self):
+        return [(a, (a - 1) // 3 + 1, (a - 1) % 3 + 1) for a in self.early]
+
     def drum(self, address):
         return demo_drums()[0 if self.place(address) % 3 == 1 else 1]
 
@@ -98,6 +101,13 @@ class SimBoard:
 
     def stop(self):
         pass
+
+    def close(self):
+        pass
+
+    @staticmethod
+    def demo_drums():
+        return demo_drums()
 
     def picture(self):
         image = np.full((ROW * 3 + 30, 1000), 45, np.float32)

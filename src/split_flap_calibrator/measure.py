@@ -63,7 +63,11 @@ def wait_idle(board, addresses, limit=30):
     return stopped
 
 
-def find_modules(board, camera, modules, flap):
+def silent(text):
+    """Where progress goes when nobody wants to see it."""
+
+
+def find_modules(board, camera, modules, flap, say=silent):
     """Move one module at a time by one flap: what changes in the picture is that module."""
     addresses = [m.address for m in modules]
     for address in addresses:
@@ -71,6 +75,7 @@ def find_modules(board, camera, modules, flap):
     wait_idle(board, addresses)
     before = camera.picture()
     for module in modules:
+        say(f"Finding module {module.address}")
         board.move(module.address, f"f {flap + 1}")
         wait_idle(board, [module.address])
         after = camera.picture()
@@ -133,17 +138,20 @@ def recognize(module, drums):
         module.faults = find_faults(photos, flaps, module.place)
 
 
-def measure(board, camera, addresses, spots=SPOTS, step=STEP, drums=()):
+def measure(board, camera, addresses, spots=SPOTS, step=STEP, drums=(), say=silent):
     """drums: the app's flap list (artwork.load_drums). Without it only the part of a flap is known."""
     modules = [Module(a, board.settings(a)) for a in addresses]
+    say("Homing")
     for address in addresses:
         board.move(address, "home")
     wait_idle(board, addresses)
-    find_modules(board, camera, modules, spots[0] - 3)
+    find_modules(board, camera, modules, spots[0] - 3, say)
     for flap in spots:
         if usable := [m for m in modules if not m.problem]:
+            say(f"Watching flaps fall near flap {flap}")
             measure_spot(board, camera, usable, flap, step)
     for module in modules:
         if module.offset:
+            say(f"Recognizing the flaps of module {module.address}")
             recognize(module, drums)
     return modules

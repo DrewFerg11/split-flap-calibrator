@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Split-flap calibrator</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='5' y='2' width='22' height='28' rx='4' fill='%231d1f21'/%3E%3Cpath d='M5 16h22' stroke='%23f2b705' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="page.css">
+</head>
+<body>
+<header>
+  <h1>Split-flap calibrator</h1>
+  <p id="demo" hidden>Simulated display: nothing real moves</p>
+</header>
+<main>
+  <section class="camera" aria-labelledby="camera-title">
+    <h2 id="camera-title">Camera</h2>
+    <div class="view" id="view">
+      <video id="video" autoplay muted playsinline hidden></video>
+      <img id="demo-picture" alt="The simulated display" hidden>
+      <svg id="boxes" aria-hidden="true"></svg>
+      <div class="empty" id="no-camera">
+        <p>Put the camera on something solid, square to the display, with every module you want to check in view.</p>
+        <button id="open-camera" type="button">Turn on the camera</button>
+      </div>
+    </div>
+    <div class="row" id="camera-controls" hidden>
+      <label>Camera <select id="cameras"></select></label>
+      <label id="exposure-label" hidden>Exposure <input id="exposure" type="range" min="0" max="100"></label>
+    </div>
+    <p class="hint" id="camera-note" role="status"></p>
+  </section>
+
+  <section class="controls" aria-labelledby="display-title">
+    <h2 id="display-title">Display</h2>
+    <form id="connect">
+      <div class="row">
+        <label class="grow">Controller <input id="controller" placeholder="http://192.168.1.20" autocomplete="url" spellcheck="false" required></label>
+        <button type="submit">Connect</button>
+      </div>
+      <details id="password-box"><summary>Admin password</summary>
+        <label>Only if the controller has one <input id="password" type="password" autocomplete="off"></label>
+      </details>
+    </form>
+
+    <details id="flaps">
+      <summary>Flap list: <span id="flaps-state">none</span></summary>
+      <label>The app's list (flap-sets.json) <input id="list-file" type="file" accept=".json"></label>
+      <label>Outlines for icons and arrows, optional <input id="outline-files" type="file" accept=".json" multiple></label>
+      <div id="outline-drums"></div>
+      <button id="save-flaps" type="button">Use this list</button>
+    </details>
+
+    <fieldset id="modules" hidden>
+      <legend>Modules in view</legend>
+      <div id="board"></div>
+    </fieldset>
+
+    <div id="actions" hidden>
+      <div class="choices" role="radiogroup" aria-label="What to do">
+        <label><input type="radio" name="command" value="measure"> <b>Measure</b> <span>How far each module stops from the middle. Saves nothing.</span></label>
+        <label><input type="radio" name="command" value="check"> <b>Check every flap</b> <span>Measure, then look at all the flaps. Saves nothing.</span></label>
+        <label><input type="radio" name="command" value="calibrate" checked> <b>Calibrate</b> <span>Measure, save new offsets, measure again. Can be undone.</span></label>
+      </div>
+      <p class="hint">Turn on <b>Pause updates</b> on the controller first, so its app doesn't move the flaps.</p>
+      <div class="row">
+        <button id="start" class="main" type="button">Start</button>
+        <button id="stop" type="button" hidden>Stop</button>
+        <button id="undo" type="button" hidden>Undo the last calibration</button>
+      </div>
+    </div>
+    <p id="message" role="alert"></p>
+    <div id="progress" hidden><p id="doing" role="status"></p><progress id="bar" max="1"></progress></div>
+  </section>
+
+  <section class="report" id="report" aria-labelledby="report-title" hidden>
+    <h2 id="report-title">Report</h2>
+    <p id="verdict"></p>
+    <div class="scroll"><table>
+      <thead><tr><th>Module</th><th class="number">Stops early by</th><th>Result</th><th>Flaps</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table></div>
+  </section>
+</main>
+<script src="page.js"></script>
+</body>
+</html>

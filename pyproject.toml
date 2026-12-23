@@ -25,7 +25,7 @@ dev = ["pytest>=8.4", "ruff>=0.12"]
 where = ["src"]
 
 [tool.setuptools.package-data]
-split_flap_calibrator = ["fonts/*"]
+split_flap_calibrator = ["fonts/*", "page/*"]
 
 [tool.setuptools_scm]
 fallback_version = "0.0.0"

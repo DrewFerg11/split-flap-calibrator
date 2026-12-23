@@ -21,6 +21,7 @@ sfcal measure --port COM6 --camera 0 --modules 1-9 --flaps flap-sets.json       
 sfcal check --port COM6 --camera 0 --modules 1-9 --flaps flap-sets.json            # and look at every flap
 sfcal calibrate --port COM6 --camera 0 --modules 1-9 --flaps flap-sets.json        # and save new offsets
 sfcal undo --port COM6                                                             # put the old offsets back
+sfcal serve                                                 # the same as a web page, or --demo for a simulated board
 ```
 
 `--flaps` is the app's flap list, such as split-flap's `applications/premier-league/flap-sets/flap-sets.json`. Without it a module
@@ -40,7 +41,16 @@ For a real board: put the camera on something solid, square to the display and w
 `calibrate` writes the old settings to a file in `backup/` first, saves new offsets, and measures again. An offset that the second
 measurement doesn't confirm is put back, and modules it isn't sure about are left alone.
 
-Pictures are measured in memory on your computer. They aren't saved or sent anywhere.
+### Web page
+
+`sfcal serve`, then open http://localhost:8080: turn on the camera, connect to the controller, choose the modules in view and press
+Start. The browser takes the pictures, so keep the page in front during a run. It reaches the controller over the network only. The
+flap list and the old settings are kept in `sfcal-data/`.
+
+Browsers only allow the camera at `localhost` or over HTTPS. The page has no login, so it listens on this computer only. To open it
+by another name behind an HTTPS proxy, use `--host` and `--name`, and only on a network you trust.
+
+Pictures are measured in memory by `sfcal` and aren't saved. They go nowhere else.
 
 ## Roadmap
 
@@ -48,7 +58,8 @@ Pictures are measured in memory on your computer. They aren't saved or sent anyw
    display**
 2. Check all 52 flaps on every module: wrong, swapped, blank or stuck: **written, not yet run on a real display**
 3. Save offsets, with undo: **written, not yet run on a real display**
-4. A web page and a Docker image: pick a camera, press Start, read the report
+4. A web page: pick a camera, press Start, read the report: **written, not yet used with a real camera or display**
+5. A Docker image
 
 [docs/design.md](docs/design.md) has how it works, what was learned on real hardware and the open questions.
 [docs/emulator.md](docs/emulator.md) has how it is tested against the real firmware without a display.

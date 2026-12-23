@@ -92,6 +92,17 @@ that was after the command reached the module.
 
 A question that gets lost on the network is asked again. A command isn't, since it may have arrived: the run stops instead.
 
+## The web page
+
+`server.py` serves the page and `run.py` does one run at a time in the background. The browser has the camera, so the run asks the
+page for a picture, waits for it and carries on; the measuring code sees an ordinary camera.
+
+- **A picture must be from after the move.** The page waits 250 ms and then takes the next new frame.
+- **No picture for 15 seconds ends the run.** So does Stop. Offsets that weren't proven yet are put back, as in `sfcal calibrate`.
+- **The camera must hold still.** The page holds exposure, white balance and focus where the browser and camera allow it, and says
+  so when it can't hold the exposure.
+- **Other web sites can't use it.** Requests must name a known host, and commands need a header that only the page itself can send.
+
 ## Tested on recordings
 
 The code has replayed pictures and counts kept from the real display below:
@@ -124,6 +135,8 @@ Lessons the code is built around:
 
 - Older module firmware adjusts the brake lead after every nudge too, and saving any setting saves the lead. `calibrate` puts the
   lead back; `measure` and `check` leave the learned one in the module until its next moves.
+- The page ran in Chrome with a simulated board and with a drawn video as the camera, not with a webcam. Whether a browser can hold a
+  webcam's exposure, and whether 250 ms is enough for its delay, is untested.
 - The web API was only tested against a stand-in written from the controller's source, not against a controller.
 - A printed guide that clips round one module's window could give the camera scale and an exact height for the split line.
   Flaps swing about 21 mm out, so nothing may cross the window.

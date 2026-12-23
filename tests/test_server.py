@@ -1,0 +1,165 @@
+import http.client
+import json
+import threading
+import time
+
+import pytest
+
+from split_flap_calibrator.server import Service, make_server
+from split_flap_calibrator.sim import WORDS, SimBoard
+
+OLD = 8142
+
+
+class Page:
+    """Does what page.js does: waits for news, sends the pictures that are asked for."""
+
+    def __init__(self, port, owner="page"):
+        self.port, self.owner = port, owner
+
+    def call(self, method, path, body=None, **headers):
+        connection = http.client.HTTPConnection("127.0.0.1", self.port, timeout=30)
+        data = body if body is None or isinstance(body, bytes) else json.dumps(body)
+        connection.request(method, path, data, {"X-Sfcal": "1"} | headers)
+        reply = connection.getresponse()
+        content = reply.read()
+        connection.close()
+        return reply.status, json.loads(content) if reply.headers["Content-Type"] == "application/json" else content
+
+    def start(self, command, modules):
+        return self.call("POST", "/api/start", {"command": command, "modules": modules, "owner": self.owner})
+
+    def follow(self, each=lambda state: None):
+        """Send pictures until the run is over. Gives the last state."""
+        seen, sent = "", 0
+        while True:
+            _, state = self.call("GET", f"/api/state?seen={seen}" if seen != "" else "/api/state")
+            seen = state["version"]
+            if not state["running"]:
+                return state
+            each(state)
+            if state["wanted"] and state["wanted"] != sent:
+                sent = state["wanted"]
+                picture = self.call("GET", "/api/demo.jpg")[1]
+                self.call("POST", f"/api/picture?owner={self.owner}&number={sent}", picture)
+
+
+@pytest.fixture
+def serve(tmp_path):
+    servers = []
+
+    def make(demo=None, names=()):
+        service = Service(tmp_path / "data", demo)
+        server = make_server(service, port=0, names=names)
+        servers.append(server)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        return Page(server.server_address[1]), service
+
+    yield make
+    for server in servers:
+        server.shutdown()
+        server.server_close()
+
+
+def test_calibrate_and_undo_from_the_page(serve):
+    board = SimBoard(0)
+    page, _ = serve(board)
+    _, answer = page.call("POST", "/api/connect", {})
+    assert answer["modules"][8] == {"address": 9, "row": 3, "column": 3} and not answer["undo"]
+    assert page.start("calibrate", [9]) == (200, {})
+    doing = set()
+    state = page.follow(lambda state: doing.add(state["doing"]))
+    assert state["error"] is None and "Proving: Watching flaps fall near flap 24" in doing
+    (module,) = state["result"]["modules"]
+    assert module["change"]["saved"] and module["early"] == pytest.approx(board.early[9], abs=0.06)
+    x, y, width, height = board.window(9)
+    assert module["box"] == pytest.approx([x, y, width, height], abs=8)  # the whole flap, not only what changed
+    assert board.saved[9]["foff"] == module["change"]["new"]
+    assert page.call("POST", "/api/undo", {})[1]["modules"][0]["address"] == 9
+    assert board.saved[9]["foff"] == OLD
+
+
+def test_stop_puts_unproven_offsets_back(serve):
+    board = SimBoard(0)
+    page, _ = serve(board)
+    page.start("calibrate", [9])
+    saved = []
+
+    def stop(state):
+        if state["doing"].startswith("Proving") and not saved:
+            saved.append(board.saved[9]["foff"])
+            page.call("POST", "/api/stop")
+
+    state = page.follow(stop)
+    assert saved[0] != OLD and board.saved[9]["foff"] == OLD
+    assert state["error"].startswith("Stopped") and state["result"] is None
+
+
+def test_a_page_that_sends_no_pictures_ends_the_run(serve):
+    page, service = serve(SimBoard())
+    service.runner.patience = 0.3
+    page.start("measure", [1])
+    assert page.start("measure", [1])[0] == 400  # one at a time
+    other = Page(page.port, "another page")
+    time.sleep(0.1)
+    picture = page.call("GET", "/api/demo.jpg")[1]
+    assert other.call("POST", "/api/picture?owner=other&number=1", picture)[1] == {"used": False}
+    assert page.call("POST", "/api/picture?owner=page&number=7", picture)[1] == {"used": False}
+    service.runner.thread.join(5)
+    _, state = page.call("GET", "/api/state")
+    assert not state["running"] and state["error"].startswith("no pictures from the page")
+    assert page.start("measure", [1])[0] == 200
+
+
+@pytest.mark.parametrize(
+    ("method", "headers", "status"),
+    [
+        ("GET", {"Host": "evil.example"}, 403),
+        ("GET", {"Host": "localhost:1234"}, 200),
+        ("GET", {"Host": "calibrator.home"}, 200),
+        ("POST", {"X-Sfcal": ""}, 403),
+        ("POST", {"Origin": "http://evil.example"}, 403),
+        ("POST", {"Host": "localhost:1", "Origin": "http://localhost:1"}, 200),
+    ],
+)
+def test_only_the_page_itself_can_give_commands(serve, method, headers, status):
+    page, _ = serve(SimBoard(), names=["Calibrator.home"])
+    assert page.call(method, "/api/stop" if method == "POST" else "/api/about", **headers)[0] == status
+
+
+def flap_list(words=WORDS):
+    texts = [{"kind": "blank"}] + [{"kind": "text", "text": word} for word in words]
+    return {"drums": {"name": texts}}
+
+
+def test_a_flap_list_is_kept_and_a_bad_one_changes_nothing(serve):
+    page, service = serve()
+    assert page.start("calibrate", [1]) == (
+        400,
+        {"error": "choose the app's flap list first, to know what every flap should show"},
+    )
+    status, flaps = page.call("POST", "/api/flaps", {"list": flap_list(), "outlines": {}})
+    assert status == 200 and flaps["drums"] == ["name"]
+    for bad in (
+        {"list": {"drums": {}}},
+        {"list": flap_list(), "outlines": {"../../x": {}}},
+        {"list": flap_list(), "outlines": {"name": {"flaps": 3}}},
+        {"list": "x"},
+        [],
+    ):
+        status, answer = page.call("POST", "/api/flaps", bad)
+        assert status == 400 and "error" in answer
+    assert len(service.drums()[0].flaps) == 52
+    assert [f.name for f in service.folder.iterdir()] == ["flap-sets.json"]
+
+
+def test_other_mistakes(serve):
+    page, _ = serve()
+    assert page.call("POST", "/api/undo", {}) == (404, {"error": "there is nothing to undo"})
+    assert page.call("POST", "/api/connect", {"controller": "nonsense"})[0] == 502
+    assert page.call("POST", "/api/start", {"command": "measure", "modules": [], "owner": "page"})[0] == 400
+    assert page.call("POST", "/api/start", {"modules": "x"})[0] == 400
+    assert page.call("POST", "/api/start", b"not json")[0] == 400
+    assert page.call("GET", "/api/demo.jpg")[0] == 404 and page.call("GET", "/../cli.py")[0] == 404
+    status, content = page.call("GET", "/")
+    assert status == 200 and b"<title>Split-flap calibrator</title>" in content
