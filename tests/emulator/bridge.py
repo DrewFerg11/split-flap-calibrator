@@ -31,13 +31,12 @@ def wall_file(rows, seed):
 
 
 def listen(port):
-    server = socket.create_server((os.environ.get("BRIDGE_HOST", "127.0.0.1"), port))
-    while True:
-        yield server.accept()[0]
+    return socket.create_server((os.environ.get("BRIDGE_HOST", "127.0.0.1"), port))
 
 
 def main():
     wall, module, rows, seed = sys.argv[1], sys.argv[2], int(sys.argv[3]), int(sys.argv[4])
+    consoles, questions = listen(5601), listen(5602)  # first, so "ready" is never said with a port already taken
     folder = tempfile.mkdtemp()
     os.mkdir(f"{folder}/settings")
     with open(f"{folder}/wall.json", "w") as file:
@@ -59,7 +58,8 @@ def main():
         os._exit(run.wait())
 
     def places():
-        for client in listen(5602):
+        while True:
+            client = questions.accept()[0]
             for line in client.makefile():
                 ours.send(line.strip().encode())
                 client.sendall(ours.recv(200) + b"\n")
@@ -67,7 +67,8 @@ def main():
     threading.Thread(target=output, daemon=True).start()
     threading.Thread(target=places, daemon=True).start()
     print("ready", flush=True)
-    for client in listen(5601):
+    while True:
+        client = consoles.accept()[0]
         console.append(client)
         while data := client.recv(4096):
             run.stdin.write(data)
