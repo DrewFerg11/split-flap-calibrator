@@ -9,7 +9,7 @@ from split_flap_calibrator.check import check
 from split_flap_calibrator.cli import report_faults
 from split_flap_calibrator.faults import Fault
 from split_flap_calibrator.match import Place, View
-from split_flap_calibrator.measure import Module, inside
+from split_flap_calibrator.measure import Module, inside, recognize
 from split_flap_calibrator.sim import SCALE, SimBoard
 
 ADDRESS = 2
@@ -120,9 +120,20 @@ def test_a_module_that_stops_short_is_reported_and_left_alone():
     assert other.problem is None and other.checked == 52 and other.faults == []
 
 
-def test_a_module_that_was_not_recognized_is_not_moved():
+@pytest.mark.parametrize("why", ["no match", "unclear match", "no drum with that many flaps"])
+def test_a_module_that_was_not_recognized_is_not_moved(why):
     board, module = measured()
-    module.place = None
+    if why == "unclear match":
+        module.place = replace(module.place, score=0.5)
+    else:
+        module.place = None
+    if why == "no drum with that many flaps":
+        module.settings = replace(module.settings, flaps=45)
+        x, y, width, height = module.box
+        module.photos = [(10.4, np.zeros((3 * height, 6 * height + width, 3), np.uint8))]
+        recognize(module, [board.drum(ADDRESS)])
+        assert module.place is None
+    assert module.offset is not None and module.early is None
     board.commands.clear()
     check(board, board, [module])
     assert board.commands == [] and module.checked == 0
