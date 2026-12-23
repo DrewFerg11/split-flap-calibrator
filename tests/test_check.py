@@ -6,7 +6,7 @@ import pytest
 from split_flap_calibrator.analysis import Spot
 from split_flap_calibrator.artwork import make_drums
 from split_flap_calibrator.check import check
-from split_flap_calibrator.cli import report_faults
+from split_flap_calibrator.cli import report, report_faults
 from split_flap_calibrator.faults import Fault
 from split_flap_calibrator.match import Place, View
 from split_flap_calibrator.measure import Module, inside, recognize
@@ -137,6 +137,26 @@ def test_a_module_that_was_not_recognized_is_not_moved(why):
     board.commands.clear()
     check(board, board, [module])
     assert board.commands == [] and module.checked == 0
+
+
+@pytest.mark.parametrize(("moves", "flap"), [(10, 10), (52, 7), (53, 30)])
+def test_the_report_says_where_a_module_got_stuck(capsys, moves, flap):
+    """Also during the second looks: it isn't sent any further, and none of its flaps count as checked."""
+    board, module = measured()
+    printed(board, {7: 8, 30: 31})
+    move, sent = board.move, []
+
+    def jam(address, command):
+        sent.append(command)
+        if len(sent) <= moves:
+            move(address, command)
+
+    board.move = jam
+    check(board, board, [module])
+    report([module], flaps_known=True)
+    row = capsys.readouterr().out.splitlines()[1]
+    assert row.split()[0] == "2" and "stopped" in row and row.endswith(f"short of flap {flap}")
+    assert len(sent) == moves + 1 and module.checked == 0
 
 
 def test_flaps_without_artwork_are_listed_on_one_line(capsys):
