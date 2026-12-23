@@ -17,9 +17,10 @@ Credit: **Split-Flap Calibrator by Drew Ferguson (DrewFerg11)**,
 ## Font
 
 `src/split_flap_calibrator/fonts/` holds **League Gothic**, Copyright 2010
-[The League Gothic Project Authors](https://github.com/theleagueof/league-gothic), as published by
-[Google Fonts](https://github.com/google/fonts/tree/main/ofl/leaguegothic) (Latin subset, not modified). It is licensed
-under the [SIL Open Font License 1.1](src/split_flap_calibrator/fonts/league-gothic-OFL.txt).
+[The League Gothic Project Authors](https://github.com/theleagueof/league-gothic), licensed under the
+[SIL Open Font License 1.1](src/split_flap_calibrator/fonts/league-gothic-OFL.txt). The file is the Latin subset that
+Google Fonts serves, not modified:
+<https://fonts.gstatic.com/s/leaguegothic/v13/qFdR35CBi4tvBz81xy7WG7ep-BQAY7Krj7feObpH_9ahg9U.woff2>
 
 ## Commercial use
 

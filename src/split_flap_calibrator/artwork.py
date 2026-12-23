@@ -15,9 +15,19 @@ DETAIL = 6  # drawing pixels per mm, finer than any camera picture
 HALF = 19.0  # mm of each half that is printed; the rest of the flap stays black
 LETTERS = (38.0, 32.7)  # mm, the height of "0": today's flaps and the earlier ones
 DIVIDER = 10.0  # mm, the height of the bar across the split
-WIDTHS = {"name": 200.0, "header_name": 200.0, "digit": 33.0, "header_digit": 33.0}  # mm, by drum
-WIDEST = {200.0: (187.7, 187.7), 33.0: (30.0, 26.6)}  # mm for one character and for more; wider text is squeezed
-UNLIKE_FONT = set("↑↓←→")  # printed from other artwork than the font's
+
+
+@dataclass(frozen=True)
+class Size:
+    """The flaps of one kind of module, mm."""
+
+    width: float
+    one: float  # the widest a single character is printed
+    more: float  # the widest longer text is printed: beyond it, it is squeezed
+
+
+NAME, DIGIT = Size(200.0, 187.7, 187.7), Size(33.0, 30.0, 26.6)
+SIZES = {"name": NAME, "header_name": NAME, "digit": DIGIT, "header_digit": DIGIT}  # by drum
 
 
 class ArtworkError(ValueError):
@@ -49,16 +59,25 @@ def font():
     return face, bottom - top, (top + bottom) / 2
 
 
-def draw_text(text, width, letters):
+@lru_cache
+def in_font(character):
+    face = font()[0]
+    return bytes(face.getmask(character)) != bytes(face.getmask("\uffff"))  # what it draws for one it doesn't have
+
+
+def draw_text(text, size, letters):
+    """The text as it is printed, or None when the font can't show it: arrows, some accents, or no text at all."""
+    if not text.strip() or not all(map(in_font, text)):
+        return None
     face, zero, middle = font()
     drawn = Image.new("L", (round(face.getlength(text)) + 200, 2 * zero), 0)
     ImageDraw.Draw(drawn).text((100, zero - middle), text, font=face, fill=255)
     left, _, right, _ = drawn.getbbox()
     scale = letters * DETAIL / zero
-    wide = max(1, round(min((right - left) * scale, WIDEST[width][len(text) > 1] * DETAIL)))
+    wide = max(1, round(min((right - left) * scale, (size.more if len(text) > 1 else size.one) * DETAIL)))
     ink = np.array(drawn)[:, left:right]
     small = cv2.resize(ink, (wide, round(2 * zero * scale)), interpolation=cv2.INTER_AREA)
-    art = canvas(width)
+    art = canvas(size.width)
     x, y = (art.shape[1] - wide) // 2, (small.shape[0] - art.shape[0]) // 2
     art[:, x : x + wide] = small[y : y + art.shape[0]]
     return art
@@ -79,12 +98,12 @@ def draw_outline(item, face_width, width):
     return art
 
 
-def draw_item(item, width, letters):
+def draw_item(item, size, letters):
     """The artwork of one entry of a flap list, or None if the list alone doesn't say what it looks like."""
     kind = item["kind"]
     if kind == "text":
-        return None if UNLIKE_FONT & set(item["text"]) else draw_text(item["text"], width, letters)
-    art = canvas(width)
+        return draw_text(item["text"], size, letters)
+    art = canvas(size.width)
     if kind in ("blank", "open"):
         return art
     if kind == "colour":
@@ -117,18 +136,23 @@ def make_drums(listed, outlines=None):
         raise ArtworkError(f"no such drum in the flap list: {', '.join(sorted(unknown))}")
     drums = []
     for name, items in listed.items():
-        if name not in WIDTHS:
+        if name not in SIZES:
             raise ArtworkError(f"don't know how wide the flaps of drum {name} are")
-        width, prints = WIDTHS[name], []
+        size, prints = SIZES[name], []
         for item in items:
             heights = LETTERS if item["kind"] == "text" else LETTERS[:1]  # the other kinds have no letters
-            drawn = {height: draw_item(item, width, height) for height in heights}
+            drawn = {height: draw_item(item, size, height) for height in heights}
             prints.append({height: art for height, art in drawn.items() if art is not None})
         if name in outlines:
             printed = json.loads(Path(outlines[name]).read_text("utf-8"))
             if len(printed["items"]) != len(items):
                 raise ArtworkError(f"{name}: {len(items)} flaps in the list, {len(printed['items'])} in the outlines")
-            for flap, line in zip(prints, printed["items"], strict=True):
-                flap[printed["height"]] = draw_outline(line, printed["face"], width)
-        drums.append(Drum(name, width, tuple(Flap(label(i), p) for i, p in zip(items, prints, strict=True))))
+            for number, (item, line) in enumerate(zip(items, printed["items"], strict=True)):
+                art = draw_outline(line, printed["face"], size.width)
+                if art.any() == (item["kind"] in ("blank", "open")):
+                    raise ArtworkError(
+                        f"{name}: flap {number} ({label(item)}) is blank in only one of list and outlines"
+                    )
+                prints[number][printed["height"]] = art
+        drums.append(Drum(name, size.width, tuple(Flap(label(i), p) for i, p in zip(items, prints, strict=True))))
     return drums
