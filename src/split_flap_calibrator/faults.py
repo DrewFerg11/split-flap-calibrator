@@ -6,6 +6,7 @@ import numpy as np
 
 from .match import FINE, read_ink, score, shrink
 
+NOT_CHECKED = "not checked"  # there is no artwork to compare it with
 GOOD, BETTER = 0.8, 0.1  # a half matches from GOOD up; another flap must beat the expected one by BETTER
 
 
@@ -23,7 +24,7 @@ def amount(ink, half):
 
 
 def check_flap(ink, drum, number):
-    """What is wrong with each half of a flap: a pair of None (nothing), "not checked" or a problem."""
+    """What is wrong with each half of a flap: a pair of None (nothing), NOT_CHECKED or a problem."""
     drawn = shrink(drum, FINE)
     scores = np.array([score(ink, arts) or (0, 0) for arts in drawn])
     own, whole = scores[number], scores.mean(axis=1)
@@ -38,17 +39,19 @@ def check_flap(ink, drum, number):
     other = int(whole.argmax())
     if any(wrong) and scores[other].min() >= GOOD and whole[other] >= whole[number] + BETTER / 2:
         return (looks_like(other),) * 2
+    if not drawn[number]:  # one half alone proves nothing: part of an icon may look like part of a digit
+        return (NOT_CHECKED,) * 2
     problems = [None, None]
     for h in (0, 1):
         other = int(scores[:, h].argmax())
         if not wrong[h]:
             continue
-        if drawn[number] and amount(ink, h) < 0.3 * max(amount(art, h) for art in drawn[number].values()):
+        if amount(ink, h) < 0.3 * max(amount(art, h) for art in drawn[number].values()):
             problems[h] = "blank"
         elif scores[other][h] >= max(GOOD, own[h] + BETTER):
             problems[h] = looks_like(other)
         else:
-            problems[h] = "doesn't match" if drawn[number] else "not checked"
+            problems[h] = "doesn't match"
     return tuple(problems)
 
 
@@ -71,10 +74,15 @@ def join_faults(checks, count):
     return sorted(faults, key=lambda f: f.flap)
 
 
-def find_faults(photos, flaps, place):
-    """The faults of the flaps in these photos. flaps[i]: the flap the module reported in photos[i]."""
+def check_flaps(photos, flaps, place):
+    """{flap number: the pair from check_flap}. flaps[i]: the flap the module reported in photos[i]."""
     count, checks = len(place.drum.flaps), {}
     for ink, flap in zip(read_ink(photos, place.view, place.drum.width), flaps, strict=True):
         number = (flap + place.ahead) % count
         checks.setdefault(number, check_flap(ink, place.drum, number))
-    return join_faults(checks, count)
+    return checks
+
+
+def find_faults(photos, flaps, place):
+    """The faults of the flaps in these photos, see check_flaps."""
+    return join_faults(check_flaps(photos, flaps, place), len(place.drum.flaps))

@@ -4,7 +4,9 @@ import argparse
 import sys
 
 from .artwork import ArtworkError, load_drums
-from .measure import SPOTS, measure
+from .check import check
+from .faults import NOT_CHECKED
+from .measure import measure
 
 
 def addresses(text):
@@ -19,32 +21,45 @@ def outline(text):
     return drum, file
 
 
+def report_faults(module):
+    unknown = []
+    for fault in module.faults:
+        if fault.problem == NOT_CHECKED:
+            unknown.append(fault.flap)
+            continue
+        name = module.place.drum.flaps[fault.flap].label
+        half = "" if fault.half == "both" else f", {fault.half} half"
+        print(f"module {module.address}, flap {fault.flap} ({name}){half}: {fault.problem}")
+    if unknown:
+        flaps = ", ".join(map(str, dict.fromkeys(unknown)))
+        print(f"module {module.address}: no artwork to check these flaps against: {flaps}")
+
+
 def report(modules, flaps_known):
     print("module  stops early by  spread   result")
     for m in modules:
         if m.early is not None:
-            print(
-                f"{m.address:>6}  {m.early:>+8.2f} flap  {m.offset.spread:>6.2f}   {m.place.drum.name} flaps recognized"
-            )
+            checked = f", {m.checked} checked" if m.checked else ""
+            result = f"{m.place.drum.name} flaps recognized{checked}"
+            print(f"{m.address:>6}  {m.early:>+8.2f} flap  {m.offset.spread:>6.2f}   {result}")
         elif m.offset:
             result = "flaps not recognized, so this is part of a flap only" if flaps_known else "measured"
             print(f"{m.address:>6}  {m.offset.early:>+8.2f} flap  {m.offset.spread:>6.2f}   {result}")
         else:
             print(f"{m.address:>6}  {'':>13}  {'':>6}   {m.problem}")
     for m in modules:
-        for fault in m.faults:
-            name = m.place.drum.flaps[fault.flap].label
-            half = "" if fault.half == "both" else f", {fault.half} half"
-            print(f"module {m.address}, flap {fault.flap} ({name}){half}: {fault.problem}")
+        report_faults(m)
     if not flaps_known:
         print("Part of a flap only: a module that is off by whole flaps looks the same here. Add --flaps to tell.")
     print("No settings were saved.")
 
 
-def main(argv=None):
-    parser = argparse.ArgumentParser(prog="sfcal", description=__doc__)
-    commands = parser.add_subparsers(dest="command", required=True)
-    real = commands.add_parser("measure", help="measure a real board (moves it, saves no settings)")
+def run(board, camera, addresses, drums, full):
+    modules = measure(board, camera, addresses, drums=drums)
+    return check(board, camera, modules) if full else modules
+
+
+def add_real_board(real):
     real.add_argument("--port", required=True, help="the controller's USB port, such as COM6 or /dev/ttyACM0")
     real.add_argument("--camera", type=int, default=0)
     real.add_argument("--exposure", type=float, help="lock the exposure at this value (depends on the camera)")
@@ -58,7 +73,15 @@ def main(argv=None):
         metavar="DRUM=FILE",
         help="the lines a drum's flaps were printed from, for icons and arrows; once for each drum",
     )
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(prog="sfcal", description=__doc__)
+    commands = parser.add_subparsers(dest="command", required=True)
+    add_real_board(commands.add_parser("measure", help="measure a real board (moves it, saves no settings)"))
+    add_real_board(commands.add_parser("check", help="measure, then look at every flap (saves no settings)"))
     simulated = commands.add_parser("sim", help="measure a simulated 3 x 3 board")
+    simulated.add_argument("--check", action="store_true", help="look at every flap too")
     simulated.add_argument("--seed", type=int, default=0)
     options = parser.parse_args(argv)
 
@@ -67,11 +90,13 @@ def main(argv=None):
 
         board = SimBoard(options.seed)
         drums = demo_drums()
-        modules = measure(board, board, list(board.early), SPOTS, drums=drums)
+        modules = run(board, board, list(board.early), drums, options.check)
     else:
         from .board import SerialBoard
         from .camera import Camera
 
+        if options.command == "check" and options.flaps is None:
+            parser.error("check needs --flaps, to know what every flap should show")
         if options.outlines and not options.flaps:
             parser.error("--outlines needs --flaps")
         try:  # before anything moves
@@ -82,7 +107,7 @@ def main(argv=None):
         try:
             camera = Camera(options.camera, exposure=options.exposure)
             try:
-                modules = measure(board, camera, options.modules, drums=drums)
+                modules = run(board, camera, options.modules, drums, options.command == "check")
             finally:
                 camera.close()
         finally:

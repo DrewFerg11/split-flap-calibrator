@@ -18,16 +18,18 @@ corrects it. This tool works that setting out by watching the flaps fall.
 pip install -e ".[dev]"
 sfcal sim                                                   # a simulated board, no hardware
 sfcal measure --port COM6 --camera 0 --modules 1-9 --flaps flap-sets.json          # a real one
+sfcal check --port COM6 --camera 0 --modules 1-9 --flaps flap-sets.json            # and look at every flap
 ```
 
 `--flaps` is the app's flap list, such as split-flap's `applications/premier-league/flap-sets/flap-sets.json`. Without it a module
 that is a whole flap off looks right. To check icons and arrows too, add the outlines they were printed from, one file for each
 drum: `--outlines digit=digits.json`.
 
-It also lists flaps that look wrong among those it photographs, up to nine on each module: blank, swapped or not like the artwork.
+`measure` also lists flaps that look wrong among those it photographs, up to nine on each module: blank, swapped or not like the
+artwork. `check` goes on to look at all of them, which takes one more turn of the drums, or two if something looks wrong.
 
 For a real board: put the camera on something solid, square to the display and with every module in view, and turn on
-**Pause updates** in the controller's web page. `measure` moves the drums and saves no settings.
+**Pause updates** in the controller's web page. Both commands move the drums and save no settings.
 
 Pictures are measured in memory on your computer. They aren't saved or sent anywhere.
 
@@ -35,8 +37,8 @@ Pictures are measured in memory on your computer. They aren't saved or sent anyw
 
 1. Find the modules, recognize their flaps and measure how far each stops from the middle: **written, next a run on a real
    display**
-2. Save offsets, with undo
-3. Check all 52 flaps on every module: wrong, swapped, blank or stuck
+2. Check all 52 flaps on every module: wrong, swapped, blank or stuck: **written, not yet run on a real display**
+3. Save offsets, with undo
 4. A web page and a Docker image: pick a camera, press Start, read the report
 
 [docs/design.md](docs/design.md) has how it works, what was learned on real hardware and the open questions.
