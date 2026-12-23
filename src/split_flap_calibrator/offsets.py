@@ -12,6 +12,7 @@ from .measure import measure, silent
 FINE = 0.05  # flaps off the middle that are not worth a new setting
 SPREAD = 0.3  # flaps the places round the drum may differ: a healthy drum had 0.23
 IN_THE_MIDDLE = "already in the middle"
+RESTORED = ("offset back", "already at")  # how undo's answer starts when a module has its old offset
 PROVEN = 0.15  # flaps off the middle that a new offset may leave
 
 
@@ -117,7 +118,8 @@ def calibrate(board, camera, addresses, drums, folder, say=print, progress=silen
     progress("Saving new offsets")
     try:
         for change in changes:
-            unproven.append(change)
+            check_uid(board, change.address, change.uid)
+            unproven.append(change)  # from here on it may be saved, even if the answer gets lost
             write(board, change.address, change.uid, change.new, leads[change.address])
         measured = measure(
             board, camera, [c.address for c in changes], drums=drums, say=lambda text: progress(f"Proving: {text}")
@@ -134,6 +136,7 @@ def calibrate(board, camera, addresses, drums, folder, say=print, progress=silen
             try:
                 write(board, change.address, change.uid, change.old, leads[change.address])
                 change.result = "put back: the second measurement didn't confirm it"
+                say(f"module {change.address}: offset put back to {change.old}")
             except (BoardError, OSError) as error:
                 change.result = f"NOT PUT BACK ({error}): run sfcal undo"
                 say(f"module {change.address}: {change.result}")
