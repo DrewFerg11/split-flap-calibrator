@@ -54,12 +54,23 @@ async function openCamera(id) {
   await holdStill();
 }
 
-/** Keep exposure, white balance and focus as they are now. A camera that adjusts itself looks like flaps changing. */
+/**
+ * Keep exposure and focus as they are now. A camera that adjusts itself looks like flaps changing.
+ * White balance stays automatic: a webcam reported a wrong value for it, and holding that turned the picture blue.
+ */
 async function holdStill() {
-  await new Promise((done) => setTimeout(done, 1500)); // let it adjust to the room first
-  const can = track.getCapabilities?.() ?? {}, now = track.getSettings(), held = [];
-  for (const [mode, value, name] of [["exposureMode", "exposureTime", "exposure"],
-    ["whiteBalanceMode", "colorTemperature", "white balance"], ["focusMode", "focusDistance", "focus"]]) {
+  const can = track.getCapabilities?.() ?? {}, held = [];
+  // Cameras remember what was held the last time, also when that was wrong.
+  for (const mode of ["whiteBalanceMode", "exposureMode", "focusMode"]) {
+    if (!can[mode]?.includes("continuous")) continue;
+    try {
+      await track.applyConstraints({ advanced: [{ ...kept, [mode]: "continuous" }] });
+      kept = { ...kept, [mode]: "continuous" };
+    } catch { /* it stays as it is */ }
+  }
+  await new Promise((done) => setTimeout(done, 1500)); // let it adjust to the room
+  const now = track.getSettings();
+  for (const [mode, value, name] of [["exposureMode", "exposureTime", "exposure"], ["focusMode", "focusDistance", "focus"]]) {
     if (!can[mode]?.includes("manual")) continue;
     const fixed = { [mode]: "manual" };
     if (now[value] !== undefined) fixed[value] = now[value];

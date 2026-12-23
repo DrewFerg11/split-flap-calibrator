@@ -102,8 +102,8 @@ page for a picture, waits for it and carries on; the measuring code sees an ordi
 - **A picture must be from after the move.** The page waits 250 ms and then takes the next new frame.
 - **No picture for 15 seconds ends the run.** So do Stop and closing `sfcal serve`. Offsets that weren't proven yet are
   put back first, as in `sfcal calibrate`.
-- **The camera must hold still.** The page holds exposure, white balance and focus where the browser and camera allow it, and says
-  so when it can't hold the exposure.
+- **The camera must hold still.** The page holds exposure and focus where the browser and camera allow it, and says so when it can't
+  hold the exposure. White balance stays automatic: holding the value our webcam reported for it turned the picture blue.
 - **Other web sites can't use it.** Requests must name a known host, and commands need a header that only the page itself can send.
 
 ## The Docker image
@@ -145,8 +145,8 @@ Lessons the code is built around:
 
 - Older module firmware adjusts the brake lead after every nudge too, and saving any setting saves the lead. `calibrate` puts the
   lead back; `measure` and `check` leave the learned one in the module until its next moves.
-- The page ran in Chrome with a simulated board and with a drawn video as the camera, not with a webcam. Whether a browser can hold a
-  webcam's exposure, and whether 250 ms is enough for its delay, is untested.
+- The page ran in Chrome with a simulated board and with a drawn video as the camera. With our webcam only the live picture was
+  tried: Chrome on Windows can hold its exposure. Whether 250 ms is enough for its delay is untested.
 - The web API was only tested against a stand-in written from the controller's source, not against a controller.
 - A printed guide that clips round one module's window could give the camera scale and an exact height for the split line.
   Flaps swing about 21 mm out, so nothing may cross the window.
