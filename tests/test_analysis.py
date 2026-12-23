@@ -4,7 +4,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from split_flap_calibrator.analysis import Spot, combine, find_drops, find_spot, locate, new_foff
+from split_flap_calibrator.analysis import Spot, combine, find_drops, find_spot, locate, new_foff, steady_pictures
 
 PER_FLAP = 10856 / 52
 # Nine real modules measured with a webcam: brightness change after each nudge, and encoder counts from the start.
@@ -39,6 +39,19 @@ def test_real_board_before_and_after_calibration():
     assert before[3] == pytest.approx(-0.42, abs=0.03)
     assert before[1] == pytest.approx(0.44, abs=0.04)
     assert max(abs(early) for early in after.values()) < 0.06
+
+
+def test_a_small_drop_between_two_similar_flaps_counts():
+    # Real drops: the third one changed the picture by 25, less than half as much as the first (59).
+    record = next(r for r in BENCH if (r["when"], r["flap"], r["module"]) == ("before", 24, 4))
+    drops = [count for count, _ in find_drops(record["changes"], record["counts"])]
+    assert np.diff(drops) / PER_FLAP == pytest.approx([1, 1], abs=0.05)
+
+
+def test_steady_pictures_are_half_way_between_drops():
+    middle = Spot(24.3, PER_FLAP, 10, 1000.0)
+    counts = list(range(780, 1160, 20))  # from the middle of the flap before to short of the one after
+    assert steady_pictures(middle, counts, PER_FLAP) == [(1, pytest.approx(23.3)), (11, pytest.approx(24.3))]
 
 
 def test_combine_averages_across_the_half_flap_seam():

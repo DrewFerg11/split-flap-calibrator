@@ -4,7 +4,7 @@ Calibrates and checks a [split-flap](https://github.com/DrewFerg11/split-flap) d
 it, and get every module stopping in the middle of the right flap.
 
 **Early development.** It finds the modules and measures them. The method was tested on a real nine-module display; this code has
-so far run on a simulated board and on recordings from that test. It can't recognize flaps or save settings yet.
+so far run on a simulated board and on recordings from that test. It can't save settings yet.
 
 ## Why
 
@@ -17,8 +17,12 @@ corrects it. This tool works that setting out by watching the flaps fall.
 ```bash
 pip install -e ".[dev]"
 sfcal sim                                                   # a simulated board, no hardware
-sfcal measure --port COM6 --camera 0 --modules 1-9          # a real one
+sfcal measure --port COM6 --camera 0 --modules 1-9 --flaps flap-sets.json          # a real one
 ```
+
+`--flaps` is the app's flap list, such as split-flap's `applications/premier-league/flap-sets/flap-sets.json`. Without it a module
+that is a whole flap off looks right. To check icons and arrows too, add the outlines they were printed from, one file for each
+drum: `--outlines digit=digits.json`.
 
 For a real board: put the camera on something solid, square to the display and with every module in view, and turn on
 **Pause updates** in the controller's web page. `measure` moves the drums and saves no settings.
@@ -27,8 +31,9 @@ Pictures are measured in memory on your computer. They aren't saved or sent anyw
 
 ## Roadmap
 
-1. Find the modules and measure how far each stops from the middle: **written, next a run on a real display**
-2. Recognize flaps from the app's flap list and artwork, then save offsets, with undo
+1. Find the modules, recognize their flaps and measure how far each stops from the middle: **written, next a run on a real
+   display**
+2. Save offsets, with undo
 3. Check all 52 flaps on every module: wrong, swapped, blank or stuck
 4. A web page and a Docker image: pick a camera, press Start, read the report
 

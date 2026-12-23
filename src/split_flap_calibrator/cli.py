@@ -3,6 +3,7 @@
 import argparse
 import sys
 
+from .artwork import ArtworkError, load_drums
 from .measure import SPOTS, measure
 
 
@@ -11,14 +12,28 @@ def addresses(text):
     return list(range(int(first), int(last or first) + 1))
 
 
-def report(modules):
+def outline(text):
+    drum, _, file = text.partition("=")
+    if not file:
+        raise argparse.ArgumentTypeError("write it as DRUM=FILE, such as digit=digits.json")
+    return drum, file
+
+
+def report(modules, flaps_known):
     print("module  stops early by  spread   result")
     for m in modules:
-        if m.offset:
-            print(f"{m.address:>6}  {m.offset.early:>+8.2f} flap  {m.offset.spread:>6.2f}   measured")
+        if m.early is not None:
+            print(
+                f"{m.address:>6}  {m.early:>+8.2f} flap  {m.offset.spread:>6.2f}   {m.place.drum.name} flaps recognized"
+            )
+        elif m.offset:
+            result = "flaps not recognized, so this is part of a flap only" if flaps_known else "measured"
+            print(f"{m.address:>6}  {m.offset.early:>+8.2f} flap  {m.offset.spread:>6.2f}   {result}")
         else:
             print(f"{m.address:>6}  {'':>13}  {'':>6}   {m.problem}")
-    print("Part of a flap only: a module that is off by whole flaps looks the same here. No settings were saved.")
+    if not flaps_known:
+        print("Part of a flap only: a module that is off by whole flaps looks the same here. Add --flaps to tell.")
+    print("No settings were saved.")
 
 
 def main(argv=None):
@@ -29,30 +44,46 @@ def main(argv=None):
     real.add_argument("--camera", type=int, default=0)
     real.add_argument("--exposure", type=float, help="lock the exposure at this value (depends on the camera)")
     real.add_argument("--modules", type=addresses, required=True, help="addresses, such as 1-9")
+    real.add_argument("--flaps", help="the app's flap-sets.json, to recognize the flaps")
+    real.add_argument(
+        "--outlines",
+        type=outline,
+        action="append",
+        default=[],
+        metavar="DRUM=FILE",
+        help="the lines a drum's flaps were printed from, for icons and arrows; once for each drum",
+    )
     simulated = commands.add_parser("sim", help="measure a simulated 3 x 3 board")
     simulated.add_argument("--seed", type=int, default=0)
     options = parser.parse_args(argv)
 
     if options.command == "sim":
-        from .sim import SimBoard
+        from .sim import SimBoard, demo_drums
 
         board = SimBoard(options.seed)
-        modules = measure(board, board, list(board.early), SPOTS)
+        drums = demo_drums()
+        modules = measure(board, board, list(board.early), SPOTS, drums=drums)
     else:
         from .board import SerialBoard
         from .camera import Camera
 
+        if options.outlines and not options.flaps:
+            parser.error("--outlines needs --flaps")
+        try:  # before anything moves
+            drums = load_drums(options.flaps, dict(options.outlines)) if options.flaps is not None else []
+        except (ArtworkError, OSError) as error:
+            parser.error(f"can't use the flap list: {error}")
         board = SerialBoard(options.port)
         try:
             camera = Camera(options.camera, exposure=options.exposure)
             try:
-                modules = measure(board, camera, options.modules)
+                modules = measure(board, camera, options.modules, drums=drums)
             finally:
                 camera.close()
         finally:
             board.close()
-    report(modules)
-    return 1 if any(m.problem for m in modules) else 0
+    report(modules, flaps_known=bool(drums))
+    return 1 if any(m.problem or (drums and m.early is None) for m in modules) else 0
 
 
 if __name__ == "__main__":

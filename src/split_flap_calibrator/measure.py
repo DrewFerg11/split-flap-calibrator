@@ -3,8 +3,9 @@
 import time
 from dataclasses import dataclass, field
 
-from .analysis import Offset, change, combine, find_spot, locate
+from .analysis import Offset, change, combine, find_spot, locate, steady_pictures
 from .board import BoardError
+from .match import Place, brightness, find_place, fitting, guess_view
 
 SPOTS = (10, 24, 38)  # spread round the drum: one spot can be 0.1 flap off the drum's average
 STEP = 20  # counts a nudge, about a tenth of a flap
@@ -16,11 +17,28 @@ class Module:
     settings: object
     box: tuple | None = None
     spots: list = field(default_factory=list)
+    photos: list = field(default_factory=list)  # (the flap number reported at that stop, the picture around the module)
+    place: Place | None = None  # what the pictures show, when there is a flap list
     problem: str | None = None
 
     @property
     def offset(self) -> Offset | None:
+        """The part of a flap."""
         return combine(self.spots) if self.spots and not self.problem else None
+
+    @property
+    def early(self) -> float | None:
+        """How many flaps the module stops early, whole ones included. None unless the flaps were recognized."""
+        if self.offset is None or self.place is None or not self.place.clear:
+            return None
+        flaps = self.settings.flaps
+        return self.offset.early - ((self.place.ahead + flaps // 2) % flaps - flaps // 2)
+
+
+def surroundings(box, picture):
+    """The part of a picture with a module and enough around it: a word may be much shorter than its flap."""
+    x, y, width, height = box
+    return picture[max(0, y - height) : y + 2 * height, max(0, x - 3 * height) : x + width + 3 * height].copy()
 
 
 def wait_idle(board, addresses, limit=30):
@@ -60,7 +78,7 @@ def measure_spot(board, camera, modules, flap, step=STEP):
         board.move(address, f"f {flap - 1}")
     counts = {a: [s.count] for a, s in wait_idle(board, addresses).items()}
     changes = {a: [] for a in addresses}
-    before = camera.picture()
+    pictures = [before := camera.picture()]
     needed = {m.address: 2.6 * m.settings.counts_per_flap for m in modules}
     # A nudge shorter than a module's learned brake lead doesn't move it, so go by the counts, not by nudges sent.
     for _ in range(int(2 * max(needed.values()) / step)):
@@ -74,7 +92,7 @@ def measure_spot(board, camera, modules, flap, step=STEP):
         after = camera.picture()
         for module in modules:
             changes[module.address].append(change(before, after, module.box))
-        before = after
+        pictures.append(before := after)
     for module in modules:
         last, per_flap = board.status(module.address), module.settings.counts_per_flap
         spot = find_spot(
@@ -87,11 +105,27 @@ def measure_spot(board, camera, modules, flap, step=STEP):
         )
         if spot:
             module.spots.append(spot)
+            for i, reads in steady_pictures(spot, counts[module.address], per_flap):
+                module.photos.append((reads, surroundings(module.box, pictures[i])))
         else:
             module.problem = f"no clean pair of drops near flap {flap}"
 
 
-def measure(board, camera, addresses, spots=SPOTS, step=STEP):
+def recognize(module, drums):
+    """Compare a measured module's pictures with the flap list, to find out which flaps they show."""
+    drums = [drum for drum in fitting(drums, module.box) if len(drum.flaps) == module.settings.flaps]
+    if not drums or not module.photos:
+        return
+    part = module.offset.early
+    flaps = [round(reads - part) % module.settings.flaps for reads, _ in module.photos]
+    x, y, width, height = module.box
+    inside = (min(x, 3 * height), min(y, height), width, height)  # where the box is in the photos, see surroundings
+    photos = [brightness(photo) for _, photo in module.photos]
+    module.place = find_place(photos, flaps, drums, guess_view(inside))
+
+
+def measure(board, camera, addresses, spots=SPOTS, step=STEP, drums=()):
+    """drums: the app's flap list (artwork.load_drums). Without it only the part of a flap is known."""
     modules = [Module(a, board.settings(a)) for a in addresses]
     for address in addresses:
         board.move(address, "home")
@@ -100,4 +134,7 @@ def measure(board, camera, addresses, spots=SPOTS, step=STEP):
     for flap in spots:
         if usable := [m for m in modules if not m.problem]:
             measure_spot(board, camera, usable, flap, step)
+    for module in modules:
+        if module.offset:
+            recognize(module, drums)
     return modules
