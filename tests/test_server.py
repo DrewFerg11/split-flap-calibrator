@@ -117,6 +117,47 @@ def test_a_page_that_sends_no_pictures_ends_the_run(serve):
     assert page.start("measure", [1])[0] == 200
 
 
+def test_undo_and_a_run_never_mix(serve):
+    board = SimBoard(0)
+    page, service = serve(board)
+    page.start("calibrate", [9])
+    page.follow()
+    new = board.saved[9]["foff"]
+    page.start("measure", [1])
+    status, answer = page.call("POST", "/api/undo", {})
+    assert status == 400 and "busy" in answer["error"] and board.saved[9]["foff"] == new
+    page.call("POST", "/api/stop")
+    page.follow()
+
+    uid, asked, go_on = board.uid, threading.Event(), threading.Event()
+
+    def slow(address, missing=None):
+        asked.set()
+        go_on.wait(5)
+        return uid(address, missing)
+
+    board.uid = slow
+    undoing = threading.Thread(target=page.call, args=("POST", "/api/undo", {}))
+    undoing.start()
+    assert asked.wait(5)
+    status, answer = page.start("calibrate", [9])
+    go_on.set()
+    undoing.join(5)
+    assert status == 400 and "busy" in answer["error"]
+    assert board.saved[9]["foff"] == OLD and not service.runner.look()[1]["running"]
+
+
+def test_measuring_without_a_flap_list(serve, monkeypatch):
+    board = SimBoard(0)
+    monkeypatch.setattr(board, "demo_drums", list)
+    page, _ = serve(board)
+    page.start("measure", [9])
+    state = page.follow()
+    (module,) = state["result"]["modules"]
+    assert state["error"] is None and not state["result"]["flaps_known"] and not module["recognized"]
+    assert module["box"] and module["early"] == pytest.approx(board.early[9] % 1, abs=0.06)  # the part of a flap
+
+
 @pytest.mark.parametrize(
     ("method", "headers", "status"),
     [

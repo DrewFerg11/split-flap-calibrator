@@ -2,6 +2,7 @@
 
 import threading
 import time
+from contextlib import contextmanager
 
 import cv2
 import numpy as np
@@ -47,15 +48,28 @@ class Runner:
                 self.news.wait_for(lambda: self.version != seen, wait)
             return self.version, dict(self.state)
 
+    def _claim(self, doing, owner=None):
+        """From here on nothing else can start, until `running` is False again."""
+        with self.news:
+            if self.state["running"]:
+                raise ValueError("the display is busy: wait until it is done, or stop it")
+            self.stopping, self.arrived = False, None
+            self._tell(running=True, owner=owner, doing=doing, pictures=0, wanted=None, result=None, error=None)
+
+    @contextmanager
+    def alone(self, doing):
+        """For work outside a run that a run must not mix with."""
+        self._claim(doing)
+        try:
+            yield
+        finally:
+            self._tell(running=False, doing="")
+
     def start(self, command, owner, open_board, addresses, drums, folder):
         """owner: the page that sends the pictures. open_board: called in the background, gives the board."""
         if command not in COMMANDS or not addresses:
             raise ValueError("nothing to do")
-        with self.news:
-            if self.state["running"]:
-                raise ValueError("a run is going on already")
-            self.stopping, self.arrived = False, None
-            self._tell(running=True, owner=owner, doing="Connecting", pictures=0, wanted=None, result=None, error=None)
+        self._claim("Connecting", owner)
         work = (command, open_board, addresses, drums, folder)
         self.thread = threading.Thread(target=self._run, args=work, daemon=True)
         self.thread.start()
@@ -68,8 +82,8 @@ class Runner:
     def finish(self, patience=60):
         """Before the program ends: stop the run and wait until it has put unproven offsets back."""
         self.stop()
-        if self.thread:
-            self.thread.join(patience)
+        with self.news:
+            self.news.wait_for(lambda: not self.state["running"], patience)
 
     def _run(self, command, open_board, addresses, drums, folder):
         result = error = None

@@ -269,9 +269,9 @@ function show(state) {
   const mine = state.owner === me;
   $("start").disabled = state.running;
   $("undo").disabled = state.running;
-  $("stop").hidden = !state.running;
+  $("stop").hidden = !state.running || !state.owner; // an undo has no owner and takes a moment only
   $("progress").hidden = !state.running;
-  $("doing").textContent = state.doing + (state.running && !mine ? " (started from another page)" : "");
+  $("doing").textContent = state.doing + (state.running && state.owner && !mine ? " (started from another page)" : "");
   $("bar").value = Math.min(0.97, state.pictures / (PICTURES[$("bar").dataset.command] ?? 150));
   if (state.error && mine) say(state.error);
   if (state.result && state.result !== last && !state.running) showReport(state.result);
