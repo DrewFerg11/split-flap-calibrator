@@ -32,8 +32,11 @@ class Change:
     result: str = "not saved"
 
 
-def plan(board, modules):
-    """The offsets to change, and {address: why not} for the other modules. Unclear means no change."""
+def plan(modules, uids):
+    """The offsets to change, and {address: why not} for the other modules. Unclear means no change.
+
+    uids: {address: hardware ID} from before the measurement.
+    """
     changes, left = [], {}
     for m in modules:
         if m.problem or m.offset is None:
@@ -47,17 +50,18 @@ def plan(board, modules):
         else:
             old = m.settings.foff
             new = new_foff(old, m.early, m.settings.counts_per_flap)
-            changes.append(Change(m.address, board.uid(m.address), m.early, old, new))
+            changes.append(Change(m.address, uids[m.address], m.early, old, new))
     return changes, left
 
 
-def back_up(board, addresses, changes, folder):
-    """Write every setting of these modules to a new file, before anything is saved."""
+def back_up(board, uids, changes, folder):
+    """Write every setting of these modules to a new file, before anything is saved. uids: see plan."""
     new = {change.address: change.new for change in changes}
-    modules = [
-        {"address": a, "uid": board.uid(a), "settings": board.all_settings(a), "new_foff": new.get(a)}
-        for a in addresses
-    ]
+    modules = []
+    for address, uid in uids.items():
+        settings = board.all_settings(address)
+        check_uid(board, address, uid)  # after reading them, so these settings belong to this module
+        modules.append({"address": address, "uid": uid, "settings": settings, "new_foff": new.get(address)})
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
     file = folder / time.strftime("offsets-%Y%m%d-%H%M%S.json")
@@ -83,10 +87,14 @@ def read_backup(file):
         raise BackupError(f"{file} isn't a file with old settings") from error
 
 
-def write(board, address, uid, foff, lead=None):
-    """Save an offset, and the brake lead as it was: nudges change what a module has learned, and any save stores it."""
+def check_uid(board, address, uid):
     if board.uid(address) != uid:
         raise BoardError(f"module {address} is not the module it was: addresses have changed")
+
+
+def write(board, address, uid, foff, lead=None):
+    """Save an offset, and the brake lead as it was: nudges change what a module has learned, and any save stores it."""
+    check_uid(board, address, uid)
     if lead is not None:
         board.save_setting(address, "lead", lead)
     board.save_setting(address, "foff", foff)
@@ -97,12 +105,13 @@ def calibrate(board, camera, addresses, drums, folder, say=print, progress=silen
 
     Gives (the modules as first measured, the changes, {address: why nothing was changed}, the file with old settings).
     """
+    uids = {a: board.uid(a) for a in addresses}
     leads = {a: board.all_settings(a)["lead"] for a in addresses}
     modules = measure(board, camera, addresses, drums=drums, say=progress)
-    changes, left = plan(board, modules)
+    changes, left = plan(modules, uids)
     if not changes:
         return modules, changes, left, None
-    file = back_up(board, addresses, changes, folder)
+    file = back_up(board, uids, changes, folder)
     say(f"Old settings are in {file}")
     unproven = []
     progress("Saving new offsets")
