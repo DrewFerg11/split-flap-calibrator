@@ -47,6 +47,7 @@ Pictures are measured in memory on your computer. They aren't saved or sent anyw
 4. A web page and a Docker image: pick a camera, press Start, read the report
 
 [docs/design.md](docs/design.md) has how it works, what was learned on real hardware and the open questions.
+[docs/emulator.md](docs/emulator.md) has how it is tested against the real firmware without a display.
 
 ## License
 
