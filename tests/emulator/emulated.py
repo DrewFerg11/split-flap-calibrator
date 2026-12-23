@@ -21,6 +21,7 @@ class EmulatedBoard(SerialBoard):
             reply += self.port.read(4096)
         self.numbers = {}  # address: the emulator's own number for that module
         for address, _, uid in PLACED.findall(reply.decode()):
+            # The firmware prints four bytes as one little-endian number: bridge.py's 00 01 ab ab reads abab0100 here.
             row, column = int(uid[6:8], 16), int(uid[4:6], 16)
             self.numbers[int(address)] = row * 3 + column + 1
 
