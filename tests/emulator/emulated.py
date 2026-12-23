@@ -6,6 +6,7 @@ import socket
 import serial
 
 from split_flap_calibrator.board import SerialBoard
+from split_flap_calibrator.measure import wait_idle
 from split_flap_calibrator.sim import SimBoard
 
 PLACED = re.compile(r"\[(\d+)\] position (\d+) in its row .* uid (\w+)-")
@@ -35,9 +36,7 @@ class EmulatedCamera(SimBoard):
         self.fitted = {}
         for address in board.numbers:
             board.move(address, "home")
-        for address in board.numbers:
-            while not (status := board.status(address)).idle:
-                pass
+        for address, status in wait_idle(board, list(board.numbers)).items():
             self.fitted[address] = self.turned(address) - (status.flap - self.early[address])
         self.early = {address: self.early[address] for address in board.numbers}
 
