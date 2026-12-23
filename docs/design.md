@@ -90,7 +90,8 @@ The web API answers a command with a job number, and gives the state of the modu
 "idle" in that list can be from before the last move. Each entry says how long ago the module was heard, and an entry counts only if
 that was after the command reached the module.
 
-A question that gets lost on the network is asked again. A command isn't, since it may have arrived: the run stops instead.
+A question that gets lost on the network is asked again, and a connection that can't be made is tried again. A command that was sent
+isn't repeated when its answer gets lost, since it may have arrived: the run stops instead.
 
 ## The web page
 

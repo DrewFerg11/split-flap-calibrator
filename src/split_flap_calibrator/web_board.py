@@ -28,16 +28,20 @@ class WebBoard:
         pass
 
     def _call(self, method, path, body=None, tries=3):
-        """(status, answer). A question is asked again when it gets lost, a command is not: it may have arrived."""
-        for left in reversed(range(tries if method == "GET" else 1)):
+        """(status, answer). What gets lost is sent again, but not a command that may have arrived."""
+        for left in reversed(range(tries)):
             connection = http.client.HTTPConnection(*self.host, timeout=self.timeout)
+            connected = False
             try:
+                connection.connect()
+                connected = True
                 connection.request(method, path, None if body is None else json.dumps(body), self.headers)
                 reply = connection.getresponse()
                 return reply.status, json.loads(reply.read())
             except (OSError, http.client.HTTPException, ValueError) as error:
-                if not left:
-                    raise BoardError(f"the controller doesn't answer: {error or type(error).__name__}") from error
+                if not left or (connected and method != "GET"):
+                    what = "doesn't answer" if connected else "can't be reached"
+                    raise BoardError(f"the controller {what}: {error or type(error).__name__}") from error
                 time.sleep(0.3)
             finally:
                 connection.close()
