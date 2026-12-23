@@ -14,6 +14,7 @@ class Spot:
     reads: float  # the flap number the module reports at the half-way point
     window: float  # counts between the two drops
     plus_minus: float  # how finely the nudges could place the half-way point, counts
+    middle: float = 0.0  # the encoder count of the half-way point
 
 
 @dataclass(frozen=True)
@@ -51,7 +52,7 @@ def find_drops(changes, counts):
     values = np.array(changes)
     base = np.median(values)
     noise = np.median(np.abs(values - base)) + 0.3
-    limit = max(base + 6 * noise, base + 0.4 * (values.max() - base))
+    limit = max(base + 6 * noise, base + 0.3 * (values.max() - base))
     return [
         ((counts[i] + counts[i + 1]) / 2, abs(counts[i + 1] - counts[i]) / 2) for i in np.flatnonzero(values > limit)
     ]
@@ -62,8 +63,22 @@ def find_spot(changes, counts, flap_at, counts_per_flap):
     drops = find_drops(changes, counts)
     for (first, a), (second, b) in zip(drops, drops[1:], strict=False):
         if 0.75 * counts_per_flap < second - first < 1.25 * counts_per_flap:
-            return Spot(flap_at((first + second) / 2), second - first, (a + b) / 2)
+            middle = (first + second) / 2
+            return Spot(flap_at(middle), second - first, (a + b) / 2, middle)
     return None
+
+
+def steady_pictures(spot, counts, counts_per_flap):
+    """The pictures taken with a flap about half way between two drops, as (picture number, flap reported at that stop).
+
+    counts[i] belongs to picture i. Gives the flap of the spot and, where the nudges reached them, the ones either side.
+    """
+    found = []
+    for flaps in (-1, 0, 1):
+        away = np.abs(np.array(counts) - (spot.middle + flaps * counts_per_flap))
+        if away.min() < 0.2 * counts_per_flap:
+            found.append((int(away.argmin()), spot.reads + flaps))
+    return found
 
 
 def combine(spots):

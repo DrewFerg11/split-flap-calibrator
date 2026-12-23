@@ -19,8 +19,9 @@ When the result for a module is unclear, say so and leave that module alone.
    flap's window, and the middle of the window is the best place to stop.
 4. **Repeat** at three places round the drum and average them as angles, since 0.45 early and 0.45 late are next to each other.
 
-This gives the part of a flap only. A module 0.58 flap early reads as 0.42 late until the flap itself is recognized, so
-**offsets must not be saved from this step alone.**
+This gives the part of a flap only: a module 0.58 flap early reads as 0.42 late. The whole flaps come from recognizing the flaps
+in the pictures taken half way between drops, up to nine for each module. **Never save an offset for a module whose flaps weren't
+recognized.**
 
 ## Recognizing flaps
 
@@ -47,6 +48,16 @@ n + 1 is one bad flap, and the report should say so.
 
 Back up every module's settings, matched by hardware ID. Write the old settings with only `foff` changed, read them back, measure
 again. Undo writes the old ones back.
+
+## Tested on recordings
+
+The code has replayed pictures and counts kept from the real display below:
+
+- Before calibration: all nine modules recognized, and the one that was 0.58 flap early reads 0.58, one flap off.
+- After it: all nine recognized, within 0.04 flap.
+- 603 tries with nine flaps from three places or five in a row, from three recordings: 437 right, 166 unclear, none wrong.
+  Unclear means faulty or unprinted flaps, or a run of numbers that two drums share. With nine flaps from three places, only
+  the three modules with the most faulty flaps were ever unclear.
 
 ## Learned on real hardware
 
