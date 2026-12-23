@@ -82,6 +82,18 @@ otherwise, and even then it only takes `foff` and `lead`.
 `undo` puts the offsets of a backup file back, without moving anything. It finds modules by hardware ID, since addresses can
 change, and leaves an offset alone that was changed after `calibrate`.
 
+## USB or network
+
+`board.py` talks to the controller's USB console, `web_board.py` to its web API. Both offer the same few calls, so everything else
+doesn't know which one it has, and both only ever save `foff` and `lead`.
+
+The web API answers a command with a job number, and gives the state of the modules as a list that is renewed once a second. So an
+"idle" in that list can be from before the last move. Each entry says how long ago the module was heard, and an entry counts only if
+that was after the command reached the module.
+
+A question that gets lost on the network is asked again, and a connection that can't be made is tried again for 20 seconds. A command
+that was sent isn't repeated when its answer gets lost, since it may have arrived: the run stops instead.
+
 ## Tested on recordings
 
 The code has replayed pictures and counts kept from the real display below:
@@ -112,8 +124,9 @@ Lessons the code is built around:
 
 ## Open questions
 
-- A module adjusts its brake lead after every move, nudges included, and saving any setting saves the lead too. The controller
-  needs a nudge that leaves the lead alone, in its web API so that no USB cable is needed.
+- Older module firmware adjusts the brake lead after every nudge too, and saving any setting saves the lead. `calibrate` puts the
+  lead back; `measure` and `check` leave the learned one in the module until its next moves.
+- The web API was only tested against a stand-in written from the controller's source, not against a controller.
 - A printed guide that clips round one module's window could give the camera scale and an exact height for the split line.
   Flaps swing about 21 mm out, so nothing may cross the window.
 - Color flaps only count as printed all over. Which color they are isn't checked: red and orange may look alike in warm light.

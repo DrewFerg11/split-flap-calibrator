@@ -5,6 +5,7 @@ import time
 from dataclasses import dataclass
 
 ALLOWED = re.compile(r"^(x|(\d+ )?(s|cfg|ping|home|f \d+|go \d+))$")
+MOVE = re.compile(r"^(home|f \d+|go \d+)$")
 SAVED = ("foff", "lead")  # the only settings this tool ever writes
 # "duty" follows the count, so matching it proves the whole number has arrived.
 STATUS = re.compile(r"\[(\d+)\] (\w+)\s+(?:flap\s+([\d.]+)|not homed)\s+count\s+(-?\d+)\s+duty")
