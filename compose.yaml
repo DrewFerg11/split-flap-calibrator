@@ -1,0 +1,14 @@
+services:
+  calibrator:
+    build: .
+    ports:
+      - "127.0.0.1:8080:8080" # this computer only: the page has no login
+    volumes:
+      - data:/data
+    environment:
+      SFCAL_PASSWORD: ${SFCAL_PASSWORD:-} # only if the controller has an admin password
+    restart: unless-stopped
+    stop_grace_period: 60s # time to put unproven offsets back
+
+volumes:
+  data:
