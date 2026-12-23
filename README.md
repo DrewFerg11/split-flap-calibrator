@@ -34,7 +34,8 @@ artwork. `check` goes on to look at all of them, which takes one more turn of th
 
 `--port` also takes the controller's address, such as `http://192.168.1.20`, so no USB cable is needed. That needs a controller with
 the nudge in its web API (split-flap after controller v0.1.0-rc.7), and modules with firmware from the same time or later keep
-their brake lead. If the controller has an admin password, put it in the environment variable `SFCAL_PASSWORD`.
+their brake lead. If the controller has an admin password, put it in the environment variable `SFCAL_PASSWORD`. The
+controller has no HTTPS, so commands carry that password unencrypted, as its own web page does: use a network you trust.
 
 For a real board: put the camera on something solid, square to the display and with every module in view, and turn on
 **Pause updates** in the controller's web page. `measure` and `check` move the drums and save no settings.

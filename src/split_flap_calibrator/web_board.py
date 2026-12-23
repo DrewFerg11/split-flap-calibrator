@@ -17,7 +17,7 @@ class WebBoard:
         if parts.scheme != "http" or not parts.hostname:
             raise BoardError(f"{url} isn't a controller's address, such as http://192.168.1.20")
         self.host, self.timeout, self.may_save = (parts.hostname, parts.port or 80), timeout, may_save
-        self.headers = {"Content-Type": "application/json"} | ({"X-Admin-Password": password} if password else {})
+        self.password = {"X-Admin-Password": password} if password else {}
         self.jobs = {}  # address: the number of its last command, until that is known to have reached the module
         self.sent = {}  # address: when its last command was known to have reached it
         self.list, self.read_at = {}, 0.0
@@ -46,10 +46,12 @@ class WebBoard:
 
     def _call(self, method, path, body=None, tries=3):
         """(status, answer). A question is asked again when it gets lost, a command is not: it may have arrived."""
+        # The controller has no HTTPS, so the password goes out only where it is asked for: with commands.
+        headers = {"Content-Type": "application/json"} | ({} if method == "GET" else self.password)
         for left in reversed(range(tries if method == "GET" else 1)):
             connection = self._connect()
             try:
-                connection.request(method, path, None if body is None else json.dumps(body), self.headers)
+                connection.request(method, path, None if body is None else json.dumps(body), headers)
                 reply = connection.getresponse()
                 return reply.status, json.loads(reply.read())
             except (OSError, http.client.HTTPException, ValueError) as error:

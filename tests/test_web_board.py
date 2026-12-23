@@ -155,3 +155,17 @@ def test_a_command_whose_answer_gets_lost_is_not_sent_again(controller, monkeypa
     with pytest.raises(BoardError, match="doesn't answer: timed out"):
         board.move(1, "go 20")
     assert len(nudges(made)) == 1
+
+
+def test_the_password_goes_out_with_commands_only(controller, monkeypatch):
+    sent, request = [], http.client.HTTPConnection.request
+
+    def record(connection, method, path, body, headers):
+        sent.append((method, "X-Admin-Password" in headers))
+        request(connection, method, path, body, headers)
+
+    monkeypatch.setattr(http.client.HTTPConnection, "request", record)
+    board = WebBoard(controller(password="secret password").url, "secret password")
+    board.move(1, "go 20")
+    wait_idle(board, [1])
+    assert set(sent) == {("GET", False), ("POST", True)}
