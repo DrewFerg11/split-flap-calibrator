@@ -41,14 +41,19 @@ class SimBoard:
         self.saved = {a: {"cpr": 10856, "flaps": 52, "foff": 8142, "lead": 8} for a in self.early}
         self.homed, self.commands = set(), []
 
+    def place(self, address):
+        """Counted from 1 along the rows. A real board's addresses can be in another order."""
+        return address
+
     def drum(self, address):
-        return demo_drums()[0 if address % 3 == 1 else 1]
+        return demo_drums()[0 if self.place(address) % 3 == 1 else 1]
 
     def window(self, address):
         """Where a module's flaps are in the picture: x, y, width, height."""
         flap = self.drum(address).flaps[0].prints[38.0]
         width, height = (round(side * SCALE / 6) for side in flap.shape[::-1])
-        return LEFT[(address - 1) % 3], 30 + (address - 1) // 3 * ROW, width, height
+        row, column = divmod(self.place(address) - 1, 3)
+        return LEFT[column], 30 + row * ROW, width, height
 
     def flap(self, address):
         """The flap a module reports."""
