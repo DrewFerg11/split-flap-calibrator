@@ -2,8 +2,10 @@ import json
 
 import pytest
 
+from split_flap_calibrator.analysis import Spot
 from split_flap_calibrator.cli import main
-from split_flap_calibrator.measure import measure
+from split_flap_calibrator.match import Place
+from split_flap_calibrator.measure import Module, measure
 from split_flap_calibrator.sim import SimBoard, demo_drums
 
 
@@ -51,13 +53,27 @@ def test_a_module_that_does_not_show_is_reported_and_left_out():
     assert second.problem is None
 
 
+@pytest.mark.parametrize(("ahead", "early"), [(0, 0), (1, -1), (51, 1), (25, -25), (26, 26), (27, 25)])
+def test_whole_flaps_take_the_short_way_round(ahead, early):
+    board = SimBoard()
+    place = Place(demo_drums()[0], ahead, None, 1.0, 1.0)
+    module = Module(1, board.config, spots=[Spot(10.0, 209, 10)], place=place)
+    assert module.early == pytest.approx(early)  # just half a drum away counts as early
+
+
 def test_command_line(capsys):
     assert main(["sim"]) == 0
     printed = capsys.readouterr().out
     assert printed.count("flaps recognized") == 9 and "No settings were saved" in printed
 
 
-@pytest.mark.parametrize("content", ["{}", "not json", json.dumps({"drums": {"clock": []}})])
+BAD_LISTS = ["not json", "{}", "[]", "5", "null"] + [
+    json.dumps({"drums": drums})
+    for drums in ("digit", {"clock": []}, {"digit": 5}, {"digit": ["ALFA"]}, {"digit": [{}]})
+]
+
+
+@pytest.mark.parametrize("content", BAD_LISTS)
 def test_a_bad_flap_list_stops_before_anything_moves(content, tmp_path, capsys):
     (tmp_path / "list.json").write_text(content)
     with pytest.raises(SystemExit):

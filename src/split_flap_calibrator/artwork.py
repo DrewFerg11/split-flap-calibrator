@@ -1,6 +1,7 @@
 """What every flap should look like, drawn from an app's flap list: white where it is printed, black elsewhere."""
 
 import json
+from contextlib import contextmanager
 from dataclasses import dataclass
 from functools import lru_cache
 from importlib.resources import files
@@ -120,9 +121,22 @@ def label(item):
     return next((item[key] for key in ("text", "label", "symbol") if key in item), item["kind"])
 
 
+@contextmanager
+def reading(what):
+    """Turns the many ways a file can have the wrong shape into one error that says which file it was."""
+    try:
+        yield
+    except ArtworkError:
+        raise
+    except (AttributeError, IndexError, KeyError, TypeError, ValueError) as error:
+        raise ArtworkError(f"{what} doesn't have the expected shape ({type(error).__name__}: {error})") from error
+
+
 def load_drums(flap_list, outlines=None):
     """Every drum in a flap list file. outlines: see make_drums."""
-    return make_drums(json.loads(Path(flap_list).read_text("utf-8"))["drums"], outlines)
+    with reading(flap_list):
+        listed = json.loads(Path(flap_list).read_text("utf-8"))["drums"]
+    return make_drums(listed, outlines)
 
 
 def make_drums(listed, outlines=None):
@@ -132,27 +146,31 @@ def make_drums(listed, outlines=None):
     letter height, and they are the only way to check icons and arrows.
     """
     outlines = outlines or {}
-    if unknown := outlines.keys() - listed.keys():
-        raise ArtworkError(f"no such drum in the flap list: {', '.join(sorted(unknown))}")
-    drums = []
-    for name, items in listed.items():
-        if name not in SIZES:
-            raise ArtworkError(f"don't know how wide the flaps of drum {name} are")
-        size, prints = SIZES[name], []
-        for item in items:
-            heights = LETTERS if item["kind"] == "text" else LETTERS[:1]  # the other kinds have no letters
-            drawn = {height: draw_item(item, size, height) for height in heights}
-            prints.append({height: art for height, art in drawn.items() if art is not None})
-        if name in outlines:
-            printed = json.loads(Path(outlines[name]).read_text("utf-8"))
-            if len(printed["items"]) != len(items):
-                raise ArtworkError(f"{name}: {len(items)} flaps in the list, {len(printed['items'])} in the outlines")
-            for number, (item, line) in enumerate(zip(items, printed["items"], strict=True)):
-                art = draw_outline(line, printed["face"], size.width)
-                if art.any() == (item["kind"] in ("blank", "open")):
-                    raise ArtworkError(
-                        f"{name}: flap {number} ({label(item)}) is blank in only one of list and outlines"
-                    )
-                prints[number][printed["height"]] = art
-        drums.append(Drum(name, size.width, tuple(Flap(label(i), p) for i, p in zip(items, prints, strict=True))))
-    return drums
+    with reading("the flap list"):
+        if unknown := outlines.keys() - listed.keys():
+            raise ArtworkError(f"no such drum in the flap list: {', '.join(sorted(unknown))}")
+        return [make_drum(name, items, outlines.get(name)) for name, items in listed.items()]
+
+
+def make_drum(name, items, outline=None):
+    if name not in SIZES:
+        raise ArtworkError(f"don't know how wide the flaps of drum {name} are")
+    size, prints = SIZES[name], []
+    for item in items:
+        heights = LETTERS if item["kind"] == "text" else LETTERS[:1]  # the other kinds have no letters
+        drawn = {height: draw_item(item, size, height) for height in heights}
+        prints.append({height: art for height, art in drawn.items() if art is not None})
+    if outline:
+        with reading(outline):
+            add_outlines(name, items, prints, json.loads(Path(outline).read_text("utf-8")))
+    return Drum(name, size.width, tuple(Flap(label(i), p) for i, p in zip(items, prints, strict=True)))
+
+
+def add_outlines(name, items, prints, printed):
+    if len(printed["items"]) != len(items):
+        raise ArtworkError(f"{name}: {len(items)} flaps in the list, {len(printed['items'])} in the outlines")
+    for number, (item, line) in enumerate(zip(items, printed["items"], strict=True)):
+        art = draw_outline(line, printed["face"], SIZES[name].width)
+        if art.any() == (item["kind"] in ("blank", "open")):
+            raise ArtworkError(f"{name}: flap {number} ({label(item)}) is blank in only one of list and outlines")
+        prints[number][printed["height"]] = art

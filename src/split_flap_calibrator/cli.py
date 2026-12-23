@@ -71,7 +71,7 @@ def main(argv=None):
             parser.error("--outlines needs --flaps")
         try:  # before anything moves
             drums = load_drums(options.flaps, dict(options.outlines)) if options.flaps else []
-        except (ArtworkError, OSError, ValueError, KeyError) as error:
+        except (ArtworkError, OSError) as error:
             parser.error(f"can't use the flap list: {error}")
         board = SerialBoard(options.port)
         try:
@@ -82,7 +82,7 @@ def main(argv=None):
                 camera.close()
         finally:
             board.close()
-    report(modules, bool(drums))
+    report(modules, flaps_known=bool(drums))
     return 1 if any(m.problem or (drums and m.early is None) for m in modules) else 0
 
 

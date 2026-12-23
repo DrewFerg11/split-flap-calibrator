@@ -75,6 +75,15 @@ def test_outlines_of_another_drum_are_refused(item, lines, tmp_path):
         make_drums({"digit": [item]}, {"digit": tmp_path / "digit.json"})
 
 
+@pytest.mark.parametrize(
+    "content", ["not json", "[]", "{}", '{"face": 33, "height": 38, "items": [{"contours": [5]}]}']
+)
+def test_outlines_with_the_wrong_shape_name_the_file(content, tmp_path):
+    (tmp_path / "lines.json").write_text(content)
+    with pytest.raises(ArtworkError, match="lines.json doesn't have the expected shape"):
+        make_drums({"digit": [{"kind": "blank"}]}, {"digit": tmp_path / "lines.json"})
+
+
 def test_lists_that_cannot_be_used(tmp_path):
     blank = {"digit": [{"kind": "blank"}]}
     with pytest.raises(ArtworkError, match="no such drum"):
