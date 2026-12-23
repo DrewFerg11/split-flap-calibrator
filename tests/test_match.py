@@ -52,6 +52,13 @@ def test_too_little_artwork_gives_nothing():
     assert find_place(photos(NUMBERS, ASKED), ASKED, icons, ROUGH) is None
 
 
+@pytest.mark.parametrize("item", [{"kind": "symbol", "symbol": "ball"}, {"kind": "blank"}], ids=["icons", "blanks"])
+def test_a_drum_with_nothing_to_line_up_gives_nothing(item):
+    drum = make_drums({"digit": [item] * 13})
+    assert find_place(photos(NUMBERS, ASKED), ASKED, drum, ROUGH) is None
+    assert find_place(photos(NUMBERS, ASKED), ASKED, [*drum, NUMBERS], ROUGH).drum is NUMBERS
+
+
 def test_only_drums_that_fit_the_box():
     assert fitting([NAMES, NUMBERS], (0, 0, 300, 100)) == [NAMES]
     assert fitting([NAMES, NUMBERS], (0, 0, 60, 100)) == [NUMBERS]
