@@ -21,27 +21,40 @@ class WebBoard:
         self.jobs = {}  # address: the number of its last command, until that is known to have reached the module
         self.sent = {}  # address: when its last command was known to have reached it
         self.list, self.read_at = {}, 0.0
+        self.patience = timeout  # seconds to keep trying to connect: a wrong address shows soon, a run holds out longer
         if any("mode" in m and "count" not in m for m in self._modules().values()):
             raise BoardError("update the controller: its web API doesn't give encoder counts and has no nudge yet")
+        self.patience = 4 * timeout
 
     def close(self):
         pass
 
-    def _call(self, method, path, body=None, tries=3):
-        """(status, answer). What gets lost is sent again, but not a command that may have arrived."""
-        for left in reversed(range(tries)):
-            connection = http.client.HTTPConnection(*self.host, timeout=self.timeout)
-            connected = False
+    def _connect(self):
+        """A connection to the controller. Nothing is sent yet, so this can be tried again and again."""
+        end = time.monotonic() + self.patience
+        while True:
+            connection = http.client.HTTPConnection(*self.host, timeout=min(2, self.timeout))
             try:
                 connection.connect()
-                connected = True
+                connection.sock.settimeout(self.timeout)
+                return connection
+            except OSError as error:
+                connection.close()
+                if time.monotonic() > end:
+                    raise BoardError(f"the controller can't be reached: {error or type(error).__name__}") from error
+                time.sleep(0.3)
+
+    def _call(self, method, path, body=None, tries=3):
+        """(status, answer). A question is asked again when it gets lost, a command is not: it may have arrived."""
+        for left in reversed(range(tries if method == "GET" else 1)):
+            connection = self._connect()
+            try:
                 connection.request(method, path, None if body is None else json.dumps(body), self.headers)
                 reply = connection.getresponse()
                 return reply.status, json.loads(reply.read())
             except (OSError, http.client.HTTPException, ValueError) as error:
-                if not left or (connected and method != "GET"):
-                    what = "doesn't answer" if connected else "can't be reached"
-                    raise BoardError(f"the controller {what}: {error or type(error).__name__}") from error
+                if not left:
+                    raise BoardError(f"the controller doesn't answer: {error or type(error).__name__}") from error
                 time.sleep(0.3)
             finally:
                 connection.close()
