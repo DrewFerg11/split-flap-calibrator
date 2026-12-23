@@ -48,11 +48,22 @@ n + 1 is one bad flap, and the report says so.
 
 Once a module's place is known, `faults.py` compares each half it photographed with every flap on the drum. A half matches from
 0.8 up, unless another flap fits it better by 0.1. Otherwise it is blank, looks like that other flap, or doesn't match. `measure`
-sees up to nine flaps of each module; checking all 52 comes later.
+sees up to nine flaps of each module.
 
 On pictures of all 52 flaps of the real display it found every fault already known by eye: three bad printed flaps, six flaps in
 reverse order, an extra divider on two drums and icons in the wrong order. No printed text was reported wrongly. Over three full
 turns in changing daylight, two flaps out of 468 got a different answer on another turn: a blank and an icon.
+
+## Checking every flap
+
+`check` measures first, then turns all modules together through every flap and takes one picture at each. It sends modules by
+encoder counts to the middle between two drops, so a module that isn't calibrated yet is still seen away from a falling flap.
+
+- **A second look.** Flaps with a problem are photographed once more, and only what both pictures show is reported.
+- **Slips.** The last nine flaps are matched against the whole drum again. If they fit another turn, the drum moved against its
+  encoder, and that is reported instead of dozens of wrong flaps.
+- **Stops.** A module that ends more than 0.3 flap from where it was sent is reported and not moved again.
+- **No artwork.** Such a flap counts as wrong only if both halves look like another flap on the drum. The rest are listed as not checked.
 
 ## Saving offsets (after that)
 
@@ -68,6 +79,8 @@ The code has replayed pictures and counts kept from the real display below:
 - 603 tries with nine flaps from three places or five in a row, from three recordings: 437 right, 166 unclear, none wrong.
   Unclear means faulty or unprinted flaps, or a run of numbers that two drums share. With nine flaps from three places, only
   the three modules with the most faulty flaps were ever unclear.
+- `check` over the three-turn recording, with a new picture for every second look: all nine modules, 52 flaps each. It found the
+  faults listed above and reported no printed text wrongly.
 
 ## Learned on real hardware
 

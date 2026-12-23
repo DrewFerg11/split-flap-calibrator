@@ -20,7 +20,8 @@ class Module:
     spots: list = field(default_factory=list)
     photos: list = field(default_factory=list)  # (the flap number reported at that stop, the picture around the module)
     place: Place | None = None  # what the pictures show, when there is a flap list
-    faults: list = field(default_factory=list)  # flaps in those pictures that don't look right
+    faults: list = field(default_factory=list)  # flaps that don't look right
+    checked: int = 0  # how many of its flaps were looked at, after a full check
     problem: str | None = None
 
     @property
@@ -41,6 +42,12 @@ def surroundings(box, picture):
     """The part of a picture with a module and enough around it: a word may be much shorter than its flap."""
     x, y, width, height = box
     return picture[max(0, y - height) : y + 2 * height, max(0, x - 3 * height) : x + width + 3 * height].copy()
+
+
+def inside(box):
+    """Where the box is in its surroundings."""
+    x, y, width, height = box
+    return min(x, 3 * height), min(y, height), width, height
 
 
 def wait_idle(board, addresses, limit=30):
@@ -120,10 +127,8 @@ def recognize(module, drums):
         return
     part = module.offset.early
     flaps = [round(reads - part) % module.settings.flaps for reads, _ in module.photos]
-    x, y, width, height = module.box
-    inside = (min(x, 3 * height), min(y, height), width, height)  # where the box is in the photos, see surroundings
     photos = [brightness(photo) for _, photo in module.photos]
-    module.place = find_place(photos, flaps, drums, guess_view(inside))
+    module.place = find_place(photos, flaps, drums, guess_view(inside(module.box)))
     if module.place and module.place.clear:
         module.faults = find_faults(photos, flaps, module.place)
 

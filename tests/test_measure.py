@@ -81,6 +81,12 @@ def test_command_line(capsys):
     assert printed.count("flaps recognized") == 9 and "No settings were saved" in printed
 
 
+def test_a_full_check_needs_a_flap_list(capsys):
+    with pytest.raises(SystemExit):
+        main(["check", "--port", "none", "--modules", "1"])
+    assert "check needs --flaps" in capsys.readouterr().err
+
+
 BAD_LISTS = ["not json", "{}", "[]", "5", "null"] + [
     json.dumps({"drums": drums})
     for drums in ("digit", {}, {"digit": []}, {"clock": []}, {"digit": 5}, {"digit": ["ALFA"]}, {"digit": [{}]})
