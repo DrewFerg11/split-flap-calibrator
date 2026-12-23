@@ -22,11 +22,23 @@ When the result for a module is unclear, say so and leave that module alone.
 This gives the part of a flap only. A module 0.58 flap early reads as 0.42 late until the flap itself is recognized, so
 **offsets must not be saved from this step alone.**
 
-## Recognizing flaps (next)
+## Recognizing flaps
 
 The app's `flap-sets.json` in split-flap lists what every drum shows, in order. Draw each flap from that list and the artwork,
-and ask "is this the flap I expect?" instead of "what does this say?". Use several flaps in a row: one can be misread, but a
-sequence fits one place on the drum. Allow for brightness and size. Keep each app's flap list as input, not in the code.
+and ask "is this the flap I expect?" instead of "what does this say?". Several flaps are used together: one can be misread, but
+a set of them fits one place on the drum. Each app's flap list is an input, not in the code.
+
+1. **Draw** (`artwork.py`). Text comes from League Gothic at the printed height, squeezed to the printed width. A list doesn't
+   say what an icon looks like, so icons and arrows need the outlines the flaps were printed from: a JSON file for each drum
+   with `face` and `height` in mm and, for every flap, its `contours`. Without them those flaps are left out.
+2. **Line up** (`match.py`). For every drum and every turn of it, slide and scale the drawings over the pictures. All the
+   pictures of a module share one position and one scale, which is what makes a wrong turn fit badly.
+3. **Even out the light.** Daylight on the display adds about the same brightness to black and to print, and the contrast hardly
+   changes. So the level of the enclosure around the flap, which never changes, is taken off each picture.
+4. **Score** both halves of each flap, from 0 to 1. The answer counts only if it scores 0.75 and beats the next best by 0.1.
+   Otherwise the module is unclear.
+
+A half may be from an earlier print with smaller letters (32.7 mm, now 38 mm); one real drum had both.
 
 One printed flap carries the top half of flap n and the bottom half of flap n + 1. A blank top at n with a blank bottom at
 n + 1 is one bad flap, and the report should say so.
@@ -56,8 +68,7 @@ Lessons the code is built around:
 
 - A module adjusts its brake lead after every move, nudges included, and saving any setting saves the lead too. The controller
   needs a nudge that leaves the lead alone, in its web API so that no USB cable is needed.
-- Daylight fading made nearly blank flaps look different. Flap matching has to allow for it: fixed contrast limits aren't enough.
 - A printed guide that clips round one module's window could give the camera scale and an exact height for the split line.
   Flaps swing about 21 mm out, so nothing may cross the window.
-- Colored and blank flaps have little to match on. Red and orange may look alike in warm light.
+- Color flaps only count as printed all over. Which color they are isn't checked: red and orange may look alike in warm light.
 - Bigger displays: about five rows at a time, then move the camera.
