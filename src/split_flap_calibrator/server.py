@@ -121,10 +121,10 @@ class Service:
         return max(self.backups.glob("offsets-*.json"), default=None)
 
     def undo(self, body):
-        file = self.newest_backup()
-        if file is None:
-            raise Refused(404, "there is nothing to undo")
-        with self.runner.alone("Putting the old offsets back"):
+        with self.runner.alone("Putting the old offsets back"):  # no run can start or be going on in here
+            file = self.newest_backup()
+            if file is None:
+                raise Refused(404, "there is nothing to undo")
             board = self.open_board(str(body.get("controller", "")), body.get("password"), may_save=True)
             results = undo(board, file)
         return {"file": file.name, "modules": [{"address": a, "uid": uid, "text": text} for a, uid, text in results]}
