@@ -17,6 +17,7 @@ corrects it. This tool works that setting out by watching the flaps fall.
 ```bash
 pip install -e ".[dev]"
 sfcal sim                                                   # a simulated board, no hardware
+sfcal look --camera 0                                       # one picture in runs/, to aim the camera
 sfcal measure --port COM6 --camera 0 --modules 1-9 --flaps flap-sets.json          # a real one
 sfcal check --port COM6 --camera 0 --modules 1-9 --flaps flap-sets.json            # and look at every flap
 sfcal calibrate --port COM6 --camera 0 --modules 1-9 --flaps flap-sets.json        # and save new offsets
@@ -41,6 +42,12 @@ For a real board: put the camera on something solid, square to the display and w
 
 `calibrate` writes the old settings to a file in `backup/` first, saves new offsets, and measures again. An offset that the second
 measurement doesn't confirm is put back, and modules it isn't sure about are left alone.
+
+### With an AI agent
+
+An agent that can run commands on the computer with the webcam can do all of this for you. Open this folder with it and ask it to
+calibrate your display: it finds its instructions in [docs/agents.md](docs/agents.md). It only runs the commands above; the measuring
+is the same and needs no AI. If the agent looks at a camera picture, that picture goes to the company behind it.
 
 ### Web page
 
@@ -67,7 +74,7 @@ page's name on unchanged. Tell the calibrator that name in `compose.yaml`, below
     command: [--name, calibrator.example]
 ```
 
-Pictures are measured in memory by `sfcal` and aren't saved. They go nowhere else.
+Pictures are measured in memory by `sfcal` and go nowhere else. Only `sfcal look` saves one, on your computer.
 
 ## Roadmap
 
