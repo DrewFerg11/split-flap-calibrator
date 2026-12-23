@@ -72,7 +72,8 @@ otherwise, and even then it only takes `foff` and `lead`.
 
 1. **Decide.** A module gets a new offset only if its flaps were recognized and its places round the drum agree within 0.3 flap.
    Within 0.05 flap of the middle, nothing is changed.
-2. **Back up.** All settings of all measured modules go to a file, with each module's hardware ID. No file, no saving.
+2. **Back up.** All settings of all measured modules go to a file, with each module's hardware ID. No file, no saving. The IDs
+   are from before the measurement: if another module is at an address by now, nothing is saved.
 3. **Save** `foff`, after checking that the same module is still at that address, and read it back. The brake lead from before the
    run is saved with it: nudges change what a module has learned, and the controller stores all settings at once.
 4. **Prove.** Measure the changed modules again. An offset that doesn't end within 0.15 flap of the middle is put back. The same
