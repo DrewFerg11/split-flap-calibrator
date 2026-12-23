@@ -39,10 +39,15 @@ jobs:
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
           cmake --build build --target sfemu-module sfemu-native-wall
       - name: Run the tests
+        timeout-minutes: 5
         run: |
           python3 tests/emulator/bridge.py emulator/build/shims/native/sfemu-native-wall \
             emulator/build/shims/module/sfemu-module 1 1 > bridge.log 2>&1 &
-          timeout 30 sh -c 'until grep -q ready bridge.log; do sleep 0.2; done' || { cat bridge.log; exit 1; }
+          bridge=$!
+          until grep -qx ready bridge.log; do # the whole line: "already in use" has it too
+            kill -0 $bridge || { cat bridge.log; exit 1; } # it ended: don't wait for the step's time limit
+            sleep 0.2
+          done
           pytest tests/emulator
         env:
           SFCAL_EMULATOR: localhost:5601
