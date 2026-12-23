@@ -1,6 +1,7 @@
 """A drawn 3 x 3 board, both board and camera. Its pictures are cleaner than real ones: it tests the logic."""
 
 import random
+from dataclasses import replace
 from functools import lru_cache
 
 import cv2
@@ -37,6 +38,7 @@ class SimBoard:
         # Flaps each drum stops early.
         self.early = {a: self.random.uniform(-worst, worst) + self.random.randint(-whole, whole) for a in range(1, 10)}
         self.count = {a: self.random.randrange(self.config.cpr) for a in self.early}
+        self.saved = {a: {"cpr": 10856, "flaps": 52, "foff": 8142, "lead": 8} for a in self.early}
         self.homed, self.commands = set(), []
 
     def drum(self, address):
@@ -49,19 +51,26 @@ class SimBoard:
         return LEFT[(address - 1) % 3], 30 + (address - 1) // 3 * ROW, width, height
 
     def flap(self, address):
-        return (self.count[address] - self.config.foff) / self.config.counts_per_flap
+        """The flap a module reports."""
+        return (self.count[address] - self.saved[address]["foff"]) / self.config.counts_per_flap
+
+    def shown(self, address):
+        """Where its drum really is, in flaps: a new offset turns nothing."""
+        return (self.count[address] - self.config.foff) / self.config.counts_per_flap - self.early[address]
 
     def move(self, address, command):
         self.commands.append(command)
         name, _, value = command.partition(" ")
         jitter = self.random.randint(-4, 4)
+        foff = self.saved[address]["foff"]
         if name == "home":
-            self.count[address] = self.config.foff
+            self.count[address] = foff
             self.homed.add(address)
         elif name == "go":
             self.count[address] += int(value) + jitter
+            self.saved[address]["lead"] = self.random.randint(20, 60)  # a module learns from every move
         elif name == "f":
-            target = self.config.foff + int(value) * self.config.counts_per_flap
+            target = foff + int(value) * self.config.counts_per_flap
             self.count[address] += round((target - self.count[address]) % self.config.cpr) + jitter
 
     def status(self, address):
@@ -70,16 +79,26 @@ class SimBoard:
         )
 
     def settings(self, address):
-        return self.config
+        return replace(self.config, foff=self.saved[address]["foff"])
+
+    def all_settings(self, address):
+        return dict(self.saved[address])
+
+    def save_setting(self, address, name, value):
+        self.commands.append(f"set {name} {value}")
+        self.saved[address][name] = value
+
+    def uid(self, address, missing=None):
+        return f"0000000{address}-00000000-00000000" if address in self.saved else None
 
     def stop(self):
         pass
 
     def picture(self):
         image = np.full((ROW * 3 + 30, 1000), 45, np.float32)
-        for address, early in self.early.items():
+        for address in self.early:
             x, y, width, height = self.window(address)
-            true = self.flap(address) - early
+            true = self.shown(address)
             shown = round(true)
             art = self.drum(address).flaps[shown % self.config.flaps].prints[38.0]
             ink = cv2.resize(art, (width, height), interpolation=cv2.INTER_AREA) / 255

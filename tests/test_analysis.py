@@ -60,12 +60,9 @@ def test_combine_averages_across_the_half_flap_seam():
     assert result.spread == pytest.approx(0.05)
 
 
-@pytest.mark.parametrize(
-    ("reads", "shown", "expected"),
-    [(10.0, 10, 8142), (24.6, 24, 8267), (51.9, 0, 8121), (11.0, 10, 8351), (0.2, 51, 8393)],
-)
-def test_new_foff_takes_the_short_way_round(reads, shown, expected):
-    assert new_foff(8142, reads, shown, PER_FLAP, 52) == expected
+def test_new_foff_goes_up_for_a_module_that_stops_early():
+    assert new_foff(8142, 0.5, PER_FLAP) == 8142 + 104
+    assert new_foff(8142, -1.25, PER_FLAP) == 8142 - 261
 
 
 def test_no_drops_and_one_drop_give_nothing():

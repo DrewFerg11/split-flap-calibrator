@@ -4,7 +4,7 @@ Calibrates and checks a [split-flap](https://github.com/DrewFerg11/split-flap) d
 it, and get every module stopping in the middle of the right flap.
 
 **Early development.** It finds the modules and measures them. The method was tested on a real nine-module display; this code has
-so far run on a simulated board and on recordings from that test. It can't save settings yet.
+so far run on a simulated board and on recordings from that test.
 
 ## Why
 
@@ -19,6 +19,8 @@ pip install -e ".[dev]"
 sfcal sim                                                   # a simulated board, no hardware
 sfcal measure --port COM6 --camera 0 --modules 1-9 --flaps flap-sets.json          # a real one
 sfcal check --port COM6 --camera 0 --modules 1-9 --flaps flap-sets.json            # and look at every flap
+sfcal calibrate --port COM6 --camera 0 --modules 1-9 --flaps flap-sets.json        # and save new offsets
+sfcal undo --port COM6                                                             # put the old offsets back
 ```
 
 `--flaps` is the app's flap list, such as split-flap's `applications/premier-league/flap-sets/flap-sets.json`. Without it a module
@@ -29,7 +31,10 @@ drum: `--outlines digit=digits.json`.
 artwork. `check` goes on to look at all of them, which takes one more turn of the drums, or two if something looks wrong.
 
 For a real board: put the camera on something solid, square to the display and with every module in view, and turn on
-**Pause updates** in the controller's web page. Both commands move the drums and save no settings.
+**Pause updates** in the controller's web page. `measure` and `check` move the drums and save no settings.
+
+`calibrate` writes the old settings to a file in `backup/` first, saves new offsets, and measures again. An offset that the second
+measurement doesn't confirm is put back, and modules it isn't sure about are left alone.
 
 Pictures are measured in memory on your computer. They aren't saved or sent anywhere.
 
@@ -38,7 +43,7 @@ Pictures are measured in memory on your computer. They aren't saved or sent anyw
 1. Find the modules, recognize their flaps and measure how far each stops from the middle: **written, next a run on a real
    display**
 2. Check all 52 flaps on every module: wrong, swapped, blank or stuck: **written, not yet run on a real display**
-3. Save offsets, with undo
+3. Save offsets, with undo: **written, not yet run on a real display**
 4. A web page and a Docker image: pick a camera, press Start, read the report
 
 [docs/design.md](docs/design.md) has how it works, what was learned on real hardware and the open questions.
