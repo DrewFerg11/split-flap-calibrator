@@ -75,13 +75,23 @@ def test_nothing_is_saved_without_a_file_of_old_settings(tmp_path):
     assert saves(board) == []
 
 
-def test_nothing_is_saved_when_the_addresses_changed(tmp_path):
+@pytest.mark.parametrize("when", ["while measuring", "after the backup"])
+def test_nothing_is_saved_when_the_addresses_changed(when, tmp_path):
     board = SimBoard(0)
-    said, uids = [], ["first", "first", "other", "other"]
-    board.uid = lambda address, missing=None: uids.pop(0)
+    said, asked = [], []
+
+    def uid(address, missing=None):
+        asked.append(address)
+        return "first" if len(asked) <= (1 if when == "while measuring" else 2) else "other"
+
+    board.uid = uid
     with pytest.raises(BoardError, match="addresses have changed"):
         calibrate(board, board, [9], demo_drums(), tmp_path, said.append)
-    assert saves(board) == [] and "NOT PUT BACK" in said[-1]
+    assert saves(board) == []
+    if when == "while measuring":  # no file either: its settings and the new offset would be from different modules
+        assert said == [] and list(tmp_path.iterdir()) == []
+    else:
+        assert "NOT PUT BACK" in said[-1]
 
 
 def module(early=0.4, ahead=0, spread=0.0, score=1.0, **options):
@@ -102,18 +112,18 @@ def module(early=0.4, ahead=0, spread=0.0, score=1.0, **options):
     ],
 )
 def test_unclear_modules_are_left_alone(measured, why):
-    assert plan(SimBoard(), [measured]) == ([], {1: why})
+    assert plan([measured], {1: "a"}) == ([], {1: why})
 
 
 def test_the_new_offset_includes_whole_flaps():
-    changes, _ = plan(SimBoard(), [module(early=0.4, ahead=51)])
+    changes, _ = plan([module(early=0.4, ahead=51)], {1: "a"})
     assert changes[0].new == OLD + round(1.4 * 10856 / 52)
 
 
 def changed(board, folder, *addresses):
     """A file with old settings, and the board as calibrate leaves it."""
     changes = [Change(a, board.uid(a), 0.5, OLD, OLD + 104) for a in addresses]
-    file = back_up(board, addresses, changes, folder)
+    file = back_up(board, {a: board.uid(a) for a in addresses}, changes, folder)
     for a in addresses:
         board.saved[a]["foff"] = OLD + 104
     return file
