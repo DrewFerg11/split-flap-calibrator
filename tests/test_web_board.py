@@ -1,3 +1,4 @@
+import http.client
 import time
 
 import pytest
@@ -114,5 +115,43 @@ def test_no_answer(controller):
     board = WebBoard(display.url, timeout=0.2)
     display.close()
     time.sleep(0.2)
-    with pytest.raises(BoardError, match="doesn't answer"):
+    with pytest.raises(BoardError, match="can't be reached"):
         board.status(1)
+
+
+def nudges(controller):
+    return [path for method, path, _ in controller.requests if path.endswith("/nudge")]
+
+
+def test_a_connection_that_cannot_be_made_is_tried_again(controller, monkeypatch):
+    """Nothing was sent yet, so the command still goes out once."""
+    made = controller()
+    board = WebBoard(made.url)
+    connect, failures = (
+        http.client.HTTPConnection.connect,
+        [TimeoutError("timed out"), ConnectionRefusedError("refused")],
+    )
+
+    def flaky(connection):
+        if failures:
+            raise failures.pop()
+        connect(connection)
+
+    monkeypatch.setattr(http.client.HTTPConnection, "connect", flaky)
+    board.move(1, "go 20")
+    assert not failures and len(nudges(made)) == 1
+
+
+def test_a_command_whose_answer_gets_lost_is_not_sent_again(controller, monkeypatch):
+    made = controller()
+    board = WebBoard(made.url)
+    answer = http.client.HTTPConnection.getresponse
+
+    def lost(connection):
+        answer(connection)
+        raise TimeoutError("timed out")
+
+    monkeypatch.setattr(http.client.HTTPConnection, "getresponse", lost)
+    with pytest.raises(BoardError, match="doesn't answer: timed out"):
+        board.move(1, "go 20")
+    assert len(nudges(made)) == 1
