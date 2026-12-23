@@ -31,6 +31,11 @@ def report(modules, flaps_known):
             print(f"{m.address:>6}  {m.offset.early:>+8.2f} flap  {m.offset.spread:>6.2f}   {result}")
         else:
             print(f"{m.address:>6}  {'':>13}  {'':>6}   {m.problem}")
+    for m in modules:
+        for fault in m.faults:
+            name = m.place.drum.flaps[fault.flap].label
+            half = "" if fault.half == "both" else f", {fault.half} half"
+            print(f"module {m.address}, flap {fault.flap} ({name}){half}: {fault.problem}")
     if not flaps_known:
         print("Part of a flap only: a module that is off by whole flaps looks the same here. Add --flaps to tell.")
     print("No settings were saved.")
