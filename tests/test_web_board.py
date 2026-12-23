@@ -129,7 +129,7 @@ def test_a_connection_that_cannot_be_made_is_tried_again(controller, monkeypatch
     board = WebBoard(made.url)
     connect, failures = (
         http.client.HTTPConnection.connect,
-        [TimeoutError("timed out"), ConnectionRefusedError("refused")],
+        [TimeoutError("timed out"), ConnectionRefusedError("refused")] * 3,
     )
 
     def flaky(connection):
