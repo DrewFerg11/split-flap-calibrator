@@ -24,6 +24,8 @@ sfcal measure --port COM6 --camera 0 --modules 1-9 --flaps flap-sets.json       
 that is a whole flap off looks right. To check icons and arrows too, add the outlines they were printed from, one file for each
 drum: `--outlines digit=digits.json`.
 
+It also lists flaps that look wrong among those it photographs, up to nine on each module: blank, swapped or not like the artwork.
+
 For a real board: put the camera on something solid, square to the display and with every module in view, and turn on
 **Pause updates** in the controller's web page. `measure` moves the drums and saves no settings.
 

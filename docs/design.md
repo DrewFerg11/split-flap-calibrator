@@ -42,7 +42,17 @@ a set of them fits one place on the drum. Each app's flap list is an input, not 
 A half may be from an earlier print with smaller letters (32.7 mm, now 38 mm); one real drum had both.
 
 One printed flap carries the top half of flap n and the bottom half of flap n + 1. A blank top at n with a blank bottom at
-n + 1 is one bad flap, and the report should say so.
+n + 1 is one bad flap, and the report says so.
+
+## Finding faulty flaps
+
+Once a module's place is known, `faults.py` compares each half it photographed with every flap on the drum. A half matches from
+0.8 up, unless another flap fits it better by 0.1. Otherwise it is blank, looks like that other flap, or doesn't match. `measure`
+sees up to nine flaps of each module; checking all 52 comes later.
+
+On pictures of all 52 flaps of the real display it found every fault already known by eye: three bad printed flaps, six flaps in
+reverse order, an extra divider on two drums and icons in the wrong order. No printed text was reported wrongly. Over three full
+turns in changing daylight, two flaps out of 468 got a different answer on another turn: a blank and an icon.
 
 ## Saving offsets (after that)
 

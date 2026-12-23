@@ -5,6 +5,7 @@ from dataclasses import dataclass, field
 
 from .analysis import Offset, change, combine, find_spot, locate, steady_pictures
 from .board import BoardError
+from .faults import find_faults
 from .match import Place, brightness, find_place, fitting, guess_view
 
 SPOTS = (10, 24, 38)  # spread round the drum: one spot can be 0.1 flap off the drum's average
@@ -19,6 +20,7 @@ class Module:
     spots: list = field(default_factory=list)
     photos: list = field(default_factory=list)  # (the flap number reported at that stop, the picture around the module)
     place: Place | None = None  # what the pictures show, when there is a flap list
+    faults: list = field(default_factory=list)  # flaps in those pictures that don't look right
     problem: str | None = None
 
     @property
@@ -122,6 +124,8 @@ def recognize(module, drums):
     inside = (min(x, 3 * height), min(y, height), width, height)  # where the box is in the photos, see surroundings
     photos = [brightness(photo) for _, photo in module.photos]
     module.place = find_place(photos, flaps, drums, guess_view(inside))
+    if module.place and module.place.clear:
+        module.faults = find_faults(photos, flaps, module.place)
 
 
 def measure(board, camera, addresses, spots=SPOTS, step=STEP, drums=()):

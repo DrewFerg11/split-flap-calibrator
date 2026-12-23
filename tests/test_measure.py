@@ -1,4 +1,5 @@
 import json
+from dataclasses import replace
 
 import pytest
 
@@ -28,7 +29,20 @@ def test_a_flap_list_gives_whole_flaps_too():
     modules = measure(board, board, [2, 7, 9], drums=demo_drums())
     for module in modules:
         assert module.early == pytest.approx(board.early[module.address], abs=0.06)
+        assert module.faults == []
     assert board.early[7] < -1 and board.early[9] > 1  # it did have to find whole flaps
+
+
+def test_a_blank_flap_is_found_while_measuring():
+    board = SimBoard(0, whole=0)
+    drum = board.drum(2)
+    flaps = list(drum.flaps)
+    flaps[24] = flaps[0]
+    printed = replace(drum, flaps=tuple(flaps))
+    board.drum = lambda address: printed
+    module = measure(board, board, [2], drums=demo_drums())[0]
+    assert module.early == pytest.approx(board.early[2], abs=0.06)
+    assert [(f.flap, f.half, f.problem) for f in module.faults] == [(24, "both", "blank")]
 
 
 def test_the_wrong_flap_list_gives_no_offset():
