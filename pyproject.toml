@@ -7,9 +7,9 @@ name = "split_flap_calibrator"
 description = "Calibrates and checks a split-flap display with a webcam"
 readme = "README.md"
 requires-python = ">=3.11"
-dependencies = ["numpy>=1.26", "opencv-python-headless>=4.10", "pyserial>=3.5"]
+dependencies = ["numpy>=1.26", "opencv-python-headless>=4.10", "pillow>=11", "pyserial>=3.5"]
 license = "CC-BY-NC-SA-4.0"
-license-files = ["LICENSE.md", "LICENSES/*"]
+license-files = ["LICENSE.md", "LICENSES/*", "src/split_flap_calibrator/fonts/*-OFL.txt"]
 dynamic = ["version"]
 
 [project.urls]
@@ -23,6 +23,9 @@ dev = ["pytest>=8.4", "ruff>=0.12"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+split_flap_calibrator = ["fonts/*"]
 
 [tool.setuptools_scm]
 fallback_version = "0.0.0"
