@@ -99,6 +99,8 @@ def patterns(drum):
 def line_up(photos, flaps, drum, view, reach, turns):
     """For each turn of the drum, (score, turn, view) of the best match. All the photos share one view."""
     rows, owners = patterns(drum)
+    if not len(rows):  # no artwork, or only plain flaps
+        return []
     scales, search, step = reach
     size = (round(2 * HALF * COARSE), round(drum.width * COARSE))
     best = {ahead: (-1.0, ahead, view) for ahead in turns}
