@@ -20,6 +20,7 @@ sfcal = "split_flap_calibrator.cli:main"
 
 [project.optional-dependencies]
 dev = ["pytest>=8.4", "ruff>=0.12"]
+browser = ["playwright>=1.50"] # tests/test_page.py; it uses the Chrome that is installed
 
 [tool.setuptools.packages.find]
 where = ["src"]
