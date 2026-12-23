@@ -2,6 +2,7 @@
 
 import argparse
 import os
+import signal
 import sys
 import tempfile
 from pathlib import Path
@@ -162,10 +163,12 @@ def main(argv=None):
         service = Service(options.data, SimBoard() if options.demo else None, os.environ.get("SFCAL_PASSWORD"))
         server = make_server(service, options.host, options.port, options.name)
         print(f"Open http://localhost:{options.port} (Ctrl+C stops it)", flush=True)
+        signal.signal(signal.SIGTERM, signal.default_int_handler)  # how Docker stops it
         try:
             server.serve_forever()
         except KeyboardInterrupt:
-            pass
+            print("Stopping", flush=True)
+        service.runner.finish()
         return 0
 
     if options.command == "undo":

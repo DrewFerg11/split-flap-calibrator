@@ -79,19 +79,25 @@ def test_calibrate_and_undo_from_the_page(serve):
     assert board.saved[9]["foff"] == OLD
 
 
-def test_stop_puts_unproven_offsets_back(serve):
+@pytest.mark.parametrize("closing", [False, True])
+def test_stop_puts_unproven_offsets_back(serve, closing):
+    """Also when the whole program is closed in the middle of a run."""
     board = SimBoard(0)
-    page, _ = serve(board)
+    page, service = serve(board)
     page.start("calibrate", [9])
     saved = []
 
     def stop(state):
         if state["doing"].startswith("Proving") and not saved:
             saved.append(board.saved[9]["foff"])
-            page.call("POST", "/api/stop")
+            if closing:
+                service.runner.finish()
+                saved.append(board.saved[9]["foff"])
+            else:
+                page.call("POST", "/api/stop")
 
     state = page.follow(stop)
-    assert saved[0] != OLD and board.saved[9]["foff"] == OLD
+    assert saved[0] != OLD and saved[1:] == [OLD] * closing and board.saved[9]["foff"] == OLD
     assert state["error"].startswith("Stopped") and state["result"] is None
 
 

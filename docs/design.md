@@ -98,7 +98,8 @@ A question that gets lost on the network is asked again. A command isn't, since 
 page for a picture, waits for it and carries on; the measuring code sees an ordinary camera.
 
 - **A picture must be from after the move.** The page waits 250 ms and then takes the next new frame.
-- **No picture for 15 seconds ends the run.** So does Stop. Offsets that weren't proven yet are put back, as in `sfcal calibrate`.
+- **No picture for 15 seconds ends the run.** So do Stop and closing `sfcal serve`. Offsets that weren't proven yet are
+  put back first, as in `sfcal calibrate`.
 - **The camera must hold still.** The page holds exposure, white balance and focus where the browser and camera allow it, and says
   so when it can't hold the exposure.
 - **Other web sites can't use it.** Requests must name a known host, and commands need a header that only the page itself can send.

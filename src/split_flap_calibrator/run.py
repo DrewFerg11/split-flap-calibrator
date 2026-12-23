@@ -65,6 +65,12 @@ class Runner:
             self.stopping = True
             self.news.notify_all()
 
+    def finish(self, patience=60):
+        """Before the program ends: stop the run and wait until it has put unproven offsets back."""
+        self.stop()
+        if self.thread:
+            self.thread.join(patience)
+
     def _run(self, command, open_board, addresses, drums, folder):
         result = error = None
         try:
