@@ -7,7 +7,7 @@ from pathlib import Path
 
 from .analysis import new_foff
 from .board import BoardError
-from .measure import measure
+from .measure import measure, silent
 
 FINE = 0.05  # flaps off the middle that are not worth a new setting
 SPREAD = 0.3  # flaps the places round the drum may differ: a healthy drum had 0.23
@@ -101,26 +101,30 @@ def write(board, address, uid, foff, lead=None):
     board.save_setting(address, "foff", foff)
 
 
-def calibrate(board, camera, addresses, drums, folder, say=print):
+def calibrate(board, camera, addresses, drums, folder, say=print, progress=silent):
     """Measure, save new offsets, measure again. An offset that the second measurement doesn't prove is put back.
 
     Gives (the modules as first measured, the changes, {address: why nothing was changed}, the file with old settings).
     """
     uids = {a: board.uid(a) for a in addresses}
     leads = {a: board.all_settings(a)["lead"] for a in addresses}
-    modules = measure(board, camera, addresses, drums=drums)
+    modules = measure(board, camera, addresses, drums=drums, say=progress)
     changes, left = plan(modules, uids)
     if not changes:
         return modules, changes, left, None
     file = back_up(board, uids, changes, folder)
     say(f"Old settings are in {file}")
     unproven = []
+    progress("Saving new offsets")
     try:
         for change in changes:
             check_uid(board, change.address, change.uid)
             unproven.append(change)  # from here on it may be saved, even if the answer gets lost
             write(board, change.address, change.uid, change.new, leads[change.address])
-        proof = {m.address: m for m in measure(board, camera, [c.address for c in changes], drums=drums)}
+        measured = measure(
+            board, camera, [c.address for c in changes], drums=drums, say=lambda text: progress(f"Proving: {text}")
+        )
+        proof = {m.address: m for m in measured}
         for change in changes:
             change.after = proof[change.address].early
             if change.after is not None and abs(change.after) <= PROVEN:

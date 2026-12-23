@@ -4,7 +4,7 @@ import math
 
 from .faults import NOT_CHECKED, check_flaps, join_faults
 from .match import find_place
-from .measure import surroundings, wait_idle
+from .measure import silent, surroundings, wait_idle
 
 MISSED = 0.3  # flaps a module may stop from where it was sent
 LAST = 9  # flaps at the end of the turn that show whether the drum still agrees with its encoder
@@ -67,7 +67,7 @@ def slipped(turn):
     return (place.ahead - module.place.ahead + turn.flaps // 2) % turn.flaps - turn.flaps // 2
 
 
-def check(board, camera, modules):
+def check(board, camera, modules, say=silent):
     """Check all the flaps of measured modules. Fills in `faults` and `checked`, or `problem`.
 
     Modules whose flaps weren't recognized are left alone.
@@ -80,9 +80,11 @@ def check(board, camera, modules):
 
     for step in range(max((turn.flaps for turn in turns), default=0)):
         if stops := [(turn, turn.next + step) for turn in running() if step < turn.flaps]:
+            say(f"Looking at every flap: {step + 1} of {max(turn.flaps for turn in turns)}")
             visit(board, camera, stops)
     first = {}
     for turn in running():
+        say(f"Comparing the flaps of module {turn.module.address}")
         if moved := slipped(turn):
             turn.module.problem = f"the drum slipped {abs(moved)} flap{'s' * (abs(moved) > 1)} during the turn"
         else:
@@ -94,6 +96,7 @@ def check(board, camera, modules):
         for address in [turn.module.address]
     }
     while stops := [(t, again[t.module.address].pop(0)) for t in running() if again[t.module.address]]:
+        say(f"Looking again at {len(stops) + sum(map(len, again.values()))} flaps")
         visit(board, camera, stops)
     for turn in running():
         seen = first[turn.module.address]

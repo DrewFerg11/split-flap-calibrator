@@ -106,6 +106,11 @@ class WebBoard:
             self.list = {m["address"]: m for m in answer if m.get("known")}
         return self.list
 
+    def layout(self):
+        """[(address, row, column)] of the modules on the bus, row by row. Row and column can be None."""
+        places = [(a, m.get("row"), m.get("column")) for a, m in self._modules().items()]
+        return sorted(places, key=lambda p: (p[1] is None, p[1] or 0, p[2] or 0, p[0]))
+
     def move(self, address, command):
         if not MOVE.match(command):
             raise ValueError(f"refused, not a move: {command}")

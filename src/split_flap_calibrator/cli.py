@@ -2,6 +2,7 @@
 
 import argparse
 import os
+import signal
 import sys
 import tempfile
 from pathlib import Path
@@ -133,6 +134,14 @@ def main(argv=None):
     add_port(back)
     add_folder(back)
     back.add_argument("file", nargs="?", help="which file with old settings (default: the newest)")
+    page = commands.add_parser("serve", help="a web page that takes the pictures with this computer's camera")
+    page.add_argument("--port", type=int, default=8080, help="the page's port (default: 8080)")
+    page.add_argument("--host", default="127.0.0.1", help="the address to listen on (default: this computer only)")
+    page.add_argument(
+        "--name", action="append", default=[], help="another name the page is opened by, when it is behind HTTPS"
+    )
+    page.add_argument("--data", default="sfcal-data", help="the folder for the flap list and old settings")
+    page.add_argument("--demo", action="store_true", help="a simulated display, no controller or camera needed")
     simulated = commands.add_parser("sim", help="measure a simulated 3 x 3 board")
     simulated.add_argument("--run", choices=["measure", "check", "calibrate"], default="measure")
     simulated.add_argument("--seed", type=int, default=0)
@@ -146,6 +155,21 @@ def main(argv=None):
             return run(options.run, board, board, list(board.early), demo_drums(), folder)
 
     from .board import BoardError
+
+    if options.command == "serve":
+        from .server import Service, make_server
+        from .sim import SimBoard
+
+        service = Service(options.data, SimBoard() if options.demo else None, os.environ.get("SFCAL_PASSWORD"))
+        server = make_server(service, options.host, options.port, options.name)
+        print(f"Open http://localhost:{options.port} (Ctrl+C stops it)", flush=True)
+        signal.signal(signal.SIGTERM, signal.default_int_handler)  # how Docker stops it
+        try:
+            server.serve_forever()
+        except KeyboardInterrupt:
+            print("Stopping", flush=True)
+        service.runner.finish()
+        return 0
 
     if options.command == "undo":
         file = options.file or max(Path(options.backup).glob("offsets-*.json"), default=None)
