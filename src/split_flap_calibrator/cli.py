@@ -1,6 +1,7 @@
 """sfcal: measure a display with a webcam."""
 
 import argparse
+import os
 import sys
 import tempfile
 from pathlib import Path
@@ -83,7 +84,21 @@ def run(command, board, camera, addresses, drums, folder):
 
 
 def add_port(real):
-    real.add_argument("--port", required=True, help="the controller's USB port, such as COM6 or /dev/ttyACM0")
+    real.add_argument(
+        "--port",
+        required=True,
+        help="the controller: its USB port, such as COM6, or its address, such as http://192.168.1.20",
+    )
+
+
+def open_board(port, may_save):
+    if "://" in port:
+        from .web_board import WebBoard
+
+        return WebBoard(port, os.environ.get("SFCAL_PASSWORD"), may_save)
+    from .board import SerialBoard
+
+    return SerialBoard(port, may_save)
 
 
 def add_folder(real):
@@ -130,7 +145,7 @@ def main(argv=None):
         with tempfile.TemporaryDirectory() as folder:
             return run(options.run, board, board, list(board.early), demo_drums(), folder)
 
-    from .board import BoardError, SerialBoard
+    from .board import BoardError
 
     if options.command == "undo":
         file = options.file or max(Path(options.backup).glob("offsets-*.json"), default=None)
@@ -140,11 +155,15 @@ def main(argv=None):
             read_backup(file)
         except (BackupError, OSError) as error:
             parser.error(str(error))
-        board = SerialBoard(options.port, may_save=True)
         try:
-            results = undo(board, file)
-        finally:
-            board.close()
+            board = open_board(options.port, may_save=True)
+            try:
+                results = undo(board, file)
+            finally:
+                board.close()
+        except BoardError as error:
+            print(f"Stopped: {error}", file=sys.stderr)
+            return 1
         for address, uid, result in results:
             print(f"module {address or '?'} ({uid}): {result}")
         return 0
@@ -160,18 +179,19 @@ def main(argv=None):
     except (ArtworkError, OSError) as error:
         parser.error(f"can't use the flap list: {error}")
     folder = getattr(options, "backup", None)
-    board = SerialBoard(options.port, may_save=options.command == "calibrate")
     try:
-        camera = Camera(options.camera, exposure=options.exposure)
+        board = open_board(options.port, may_save=options.command == "calibrate")
         try:
-            return run(options.command, board, camera, options.modules, drums, folder)
+            camera = Camera(options.camera, exposure=options.exposure)
+            try:
+                return run(options.command, board, camera, options.modules, drums, folder)
+            finally:
+                camera.close()
         finally:
-            camera.close()
+            board.close()
     except (BoardError, CameraError) as error:
         print(f"Stopped: {error}", file=sys.stderr)
         return 1
-    finally:
-        board.close()
 
 
 if __name__ == "__main__":

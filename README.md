@@ -30,6 +30,10 @@ drum: `--outlines digit=digits.json`.
 `measure` also lists flaps that look wrong among those it photographs, up to nine on each module: blank, swapped or not like the
 artwork. `check` goes on to look at all of them, which takes one more turn of the drums, or two if something looks wrong.
 
+`--port` also takes the controller's address, such as `http://192.168.1.20`, so no USB cable is needed. That needs a controller with
+the nudge in its web API (split-flap after controller v0.1.0-rc.7), and modules with firmware from the same time or later keep
+their brake lead. If the controller has an admin password, put it in the environment variable `SFCAL_PASSWORD`.
+
 For a real board: put the camera on something solid, square to the display and with every module in view, and turn on
 **Pause updates** in the controller's web page. `measure` and `check` move the drums and save no settings.
 
