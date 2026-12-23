@@ -69,7 +69,7 @@ def test_command_line(capsys):
 
 BAD_LISTS = ["not json", "{}", "[]", "5", "null"] + [
     json.dumps({"drums": drums})
-    for drums in ("digit", {"clock": []}, {"digit": 5}, {"digit": ["ALFA"]}, {"digit": [{}]})
+    for drums in ("digit", {}, {"digit": []}, {"clock": []}, {"digit": 5}, {"digit": ["ALFA"]}, {"digit": [{}]})
 ]
 
 
@@ -78,4 +78,10 @@ def test_a_bad_flap_list_stops_before_anything_moves(content, tmp_path, capsys):
     (tmp_path / "list.json").write_text(content)
     with pytest.raises(SystemExit):
         main(["measure", "--port", "none", "--modules", "1", "--flaps", str(tmp_path / "list.json")])
+    assert "can't use the flap list" in capsys.readouterr().err
+
+
+def test_an_empty_file_name_is_not_the_same_as_no_flap_list(capsys):
+    with pytest.raises(SystemExit):
+        main(["measure", "--port", "none", "--modules", "1", "--flaps", ""])
     assert "can't use the flap list" in capsys.readouterr().err

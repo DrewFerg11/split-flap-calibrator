@@ -147,6 +147,8 @@ def make_drums(listed, outlines=None):
     """
     outlines = outlines or {}
     with reading("the flap list"):
+        if not listed:
+            raise ArtworkError("there are no drums in the flap list")
         if unknown := outlines.keys() - listed.keys():
             raise ArtworkError(f"no such drum in the flap list: {', '.join(sorted(unknown))}")
         return [make_drum(name, items, outlines.get(name)) for name, items in listed.items()]
@@ -155,6 +157,8 @@ def make_drums(listed, outlines=None):
 def make_drum(name, items, outline=None):
     if name not in SIZES:
         raise ArtworkError(f"don't know how wide the flaps of drum {name} are")
+    if not items:
+        raise ArtworkError(f"drum {name} has no flaps in the flap list")
     size, prints = SIZES[name], []
     for item in items:
         heights = LETTERS if item["kind"] == "text" else LETTERS[:1]  # the other kinds have no letters

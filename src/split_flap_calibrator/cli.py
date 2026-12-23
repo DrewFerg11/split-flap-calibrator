@@ -70,7 +70,7 @@ def main(argv=None):
         if options.outlines and not options.flaps:
             parser.error("--outlines needs --flaps")
         try:  # before anything moves
-            drums = load_drums(options.flaps, dict(options.outlines)) if options.flaps else []
+            drums = load_drums(options.flaps, dict(options.outlines)) if options.flaps is not None else []
         except (ArtworkError, OSError) as error:
             parser.error(f"can't use the flap list: {error}")
         board = SerialBoard(options.port)
