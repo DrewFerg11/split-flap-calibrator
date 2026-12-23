@@ -58,12 +58,14 @@ def test_an_offset_that_is_not_proven_is_put_back(failure, tmp_path):
         return picture() // 50
 
     board.picture = fail
+    said = []
     if failure == "unplugged":
         with pytest.raises(CameraError):
-            calibrate(board, board, [9], demo_drums(), tmp_path, quiet)
+            calibrate(board, board, [9], demo_drums(), tmp_path, said.append)
     else:
-        _, changes, _, _ = calibrate(board, board, [9], demo_drums(), tmp_path, quiet)
+        _, changes, _, _ = calibrate(board, board, [9], demo_drums(), tmp_path, said.append)
         assert changes[0].after is None and changes[0].result.startswith("put back")
+    assert said[-1] == f"module 9: offset put back to {OLD}"
     assert len(saves(board)) == 4 and board.saved[9]["foff"] == OLD and board.saved[9]["lead"] == 8
 
 
@@ -91,7 +93,7 @@ def test_nothing_is_saved_when_the_addresses_changed(when, tmp_path):
     if when == "while measuring":  # no file either: its settings and the new offset would be from different modules
         assert said == [] and list(tmp_path.iterdir()) == []
     else:
-        assert "NOT PUT BACK" in said[-1]
+        assert len(said) == 1  # only where the file is: there is nothing to put back
 
 
 def module(early=0.4, ahead=0, spread=0.0, score=1.0, **options):
@@ -160,6 +162,48 @@ def test_a_bad_file_with_old_settings(content, tmp_path, capsys):
     with pytest.raises(SystemExit):  # before the port is opened
         main(["undo", "--port", "none", str(file)])
     assert "offsets-1.json" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    ("foff", "code", "said"), [(OLD + 104, 0, "offset back"), (OLD, 0, "already at"), (9000, 1, "left alone")]
+)
+def test_undo_says_whether_everything_is_back(foff, code, said, tmp_path, capsys, monkeypatch):
+    board = SimBoard()
+    changed(board, tmp_path, 1)
+    board.saved[1]["foff"] = foff
+    monkeypatch.setattr(board, "close", lambda: None, raising=False)
+    monkeypatch.setattr("split_flap_calibrator.board.SerialBoard", lambda *args, **options: board)
+    assert main(["undo", "--port", "none", "--backup", str(tmp_path)]) == code
+    assert said in capsys.readouterr().out
+
+
+def test_a_save_that_may_have_arrived_is_put_back(tmp_path):
+    """The module took the offset, but its answer got lost."""
+    board = SimBoard(0)
+    save, said = board.save_setting, []
+
+    def lost(address, name, value):
+        save(address, name, value)
+        if len(saves(board)) == 2:
+            raise BoardError("module 9 didn't save foff")
+
+    board.save_setting = lost
+    with pytest.raises(BoardError):
+        calibrate(board, board, [9], demo_drums(), tmp_path, said.append)
+    assert board.saved[9]["foff"] == OLD and said[-1] == f"module 9: offset put back to {OLD}"
+
+
+@pytest.mark.parametrize("command", ["undo", "calibrate"])
+def test_a_port_that_does_not_open_is_one_line(command, tmp_path, capsys, monkeypatch):
+    def unplugged(*args, **options):
+        raise OSError("could not open port")
+
+    changed(SimBoard(), tmp_path, 1)
+    monkeypatch.setattr("split_flap_calibrator.board.SerialBoard", unplugged)
+    monkeypatch.setattr("split_flap_calibrator.cli.load_drums", lambda *args: [])
+    more = [] if command == "undo" else ["--modules", "1", "--flaps", "list.json"]
+    assert main([command, "--port", "none", "--backup", str(tmp_path), *more]) == 1
+    assert capsys.readouterr().err == "Stopped: could not open port\n"
 
 
 def test_undo_without_old_settings(tmp_path, capsys):
