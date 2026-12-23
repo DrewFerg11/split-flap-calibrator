@@ -124,10 +124,9 @@ class Service:
         file = self.newest_backup()
         if file is None:
             raise Refused(404, "there is nothing to undo")
-        if self.runner.look()[1]["running"]:
-            raise Refused(409, "a run is going on: stop it first")
-        board = self.open_board(str(body.get("controller", "")), body.get("password"), may_save=True)
-        results = undo(board, file)
+        with self.runner.alone("Putting the old offsets back"):
+            board = self.open_board(str(body.get("controller", "")), body.get("password"), may_save=True)
+            results = undo(board, file)
         return {"file": file.name, "modules": [{"address": a, "uid": uid, "text": text} for a, uid, text in results]}
 
 
