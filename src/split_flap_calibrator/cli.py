@@ -9,7 +9,7 @@ from .artwork import ArtworkError, load_drums
 from .check import check
 from .faults import NOT_CHECKED
 from .measure import measure
-from .offsets import IN_THE_MIDDLE, BackupError, calibrate, read_backup, undo
+from .offsets import IN_THE_MIDDLE, RESTORED, BackupError, calibrate, read_backup, undo
 
 
 def addresses(text):
@@ -140,14 +140,18 @@ def main(argv=None):
             read_backup(file)
         except (BackupError, OSError) as error:
             parser.error(str(error))
-        board = SerialBoard(options.port, may_save=True)
         try:
-            results = undo(board, file)
-        finally:
-            board.close()
+            board = SerialBoard(options.port, may_save=True)
+            try:
+                results = undo(board, file)
+            finally:
+                board.close()
+        except (BoardError, OSError) as error:
+            print(f"Stopped: {error}", file=sys.stderr)
+            return 1
         for address, uid, result in results:
             print(f"module {address or '?'} ({uid}): {result}")
-        return 0
+        return 0 if all(result.startswith(RESTORED) for _, _, result in results) else 1
 
     from .camera import Camera, CameraError
 
@@ -160,18 +164,19 @@ def main(argv=None):
     except (ArtworkError, OSError) as error:
         parser.error(f"can't use the flap list: {error}")
     folder = getattr(options, "backup", None)
-    board = SerialBoard(options.port, may_save=options.command == "calibrate")
     try:
-        camera = Camera(options.camera, exposure=options.exposure)
+        board = SerialBoard(options.port, may_save=options.command == "calibrate")
         try:
-            return run(options.command, board, camera, options.modules, drums, folder)
+            camera = Camera(options.camera, exposure=options.exposure)
+            try:
+                return run(options.command, board, camera, options.modules, drums, folder)
+            finally:
+                camera.close()
         finally:
-            camera.close()
-    except (BoardError, CameraError) as error:
+            board.close()
+    except (BoardError, CameraError, OSError) as error:  # OSError: the port, or the folder for old settings
         print(f"Stopped: {error}", file=sys.stderr)
         return 1
-    finally:
-        board.close()
 
 
 if __name__ == "__main__":
