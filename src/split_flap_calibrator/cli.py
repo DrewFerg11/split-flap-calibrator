@@ -10,7 +10,7 @@ from .artwork import ArtworkError, load_drums
 from .check import check
 from .faults import NOT_CHECKED
 from .measure import measure
-from .offsets import IN_THE_MIDDLE, BackupError, calibrate, read_backup, undo
+from .offsets import IN_THE_MIDDLE, RESTORED, BackupError, calibrate, read_backup, undo
 
 
 def addresses(text):
@@ -161,12 +161,12 @@ def main(argv=None):
                 results = undo(board, file)
             finally:
                 board.close()
-        except BoardError as error:
+        except (BoardError, OSError) as error:
             print(f"Stopped: {error}", file=sys.stderr)
             return 1
         for address, uid, result in results:
             print(f"module {address or '?'} ({uid}): {result}")
-        return 0
+        return 0 if all(result.startswith(RESTORED) for _, _, result in results) else 1
 
     from .camera import Camera, CameraError
 
@@ -189,7 +189,7 @@ def main(argv=None):
                 camera.close()
         finally:
             board.close()
-    except (BoardError, CameraError) as error:
+    except (BoardError, CameraError, OSError) as error:  # OSError: the port, or the folder for old settings
         print(f"Stopped: {error}", file=sys.stderr)
         return 1
 
