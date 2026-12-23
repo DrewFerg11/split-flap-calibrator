@@ -65,7 +65,14 @@ docker compose up --build --detach
 ```
 
 The container needs no camera or USB port: the browser takes the pictures, and the controller is reached over the network. The flap
-list and the old settings stay in the volume `data`. On another computer, such as a home server, the page needs HTTPS for the camera.
+list and the old settings stay in the volume `data`.
+
+On another computer, such as a home server, the page needs HTTPS for the camera, so put it behind an HTTPS proxy that passes the
+page's name on unchanged. Tell the calibrator that name in `compose.yaml`, below `build: .`:
+
+```yaml
+    command: [--name, calibrator.example]
+```
 
 Pictures are measured in memory by `sfcal` and go nowhere else. Only `sfcal look` saves one, on your computer.
 
