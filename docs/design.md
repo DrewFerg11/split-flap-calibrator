@@ -106,6 +106,14 @@ page for a picture, waits for it and carries on; the measuring code sees an ordi
   hold the exposure. White balance stays automatic: holding the value our webcam reported for it turned the picture blue.
 - **Other web sites can't use it.** Requests must name a known host, and commands need a header that only the page itself can send.
 
+## The Docker image
+
+It holds the web page and nothing else, runs as an ordinary user, and gets no devices: Docker Desktop on Windows and macOS can't pass
+a webcam into a container. It answers to `localhost` only, unless `compose.yaml` gives it another name with `command:`.
+`docker stop` ends a run like Stop does, so `compose.yaml` allows a minute for putting offsets back.
+
+`.dockerignore` lets in only the files the image needs, so pictures and backups can't end up in it.
+
 ## Tested on recordings
 
 The code has replayed pictures and counts kept from the real display below:

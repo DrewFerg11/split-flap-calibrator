@@ -51,6 +51,22 @@ flap list and the old settings are kept in `sfcal-data/`.
 Browsers only allow the camera at `localhost` or over HTTPS. The page has no login, so it listens on this computer only. To open it
 by another name behind an HTTPS proxy, use `--host` and `--name`, and only on a network you trust.
 
+The same page in Docker, on the computer with the webcam:
+
+```bash
+docker compose up --build --detach
+```
+
+The container needs no camera or USB port: the browser takes the pictures, and the controller is reached over the network. The flap
+list and the old settings stay in the volume `data`.
+
+On another computer, such as a home server, the page needs HTTPS for the camera, so put it behind an HTTPS proxy that passes the
+page's name on unchanged. Tell the calibrator that name in `compose.yaml`, below `build: .`:
+
+```yaml
+    command: [--name, calibrator.example]
+```
+
 Pictures are measured in memory by `sfcal` and aren't saved. They go nowhere else.
 
 ## Roadmap
@@ -60,7 +76,7 @@ Pictures are measured in memory by `sfcal` and aren't saved. They go nowhere els
 2. Check all 52 flaps on every module: wrong, swapped, blank or stuck: **written, not yet run on a real display**
 3. Save offsets, with undo: **written, not yet run on a real display**
 4. A web page: pick a camera, press Start, read the report: **written, not yet used with a real camera or display**
-5. A Docker image
+5. A Docker image: **written, not yet used with a real controller**
 
 [docs/design.md](docs/design.md) has how it works, what was learned on real hardware and the open questions.
 [docs/emulator.md](docs/emulator.md) has how it is tested against the real firmware without a display.

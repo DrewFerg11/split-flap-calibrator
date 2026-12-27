@@ -1,0 +1,35 @@
+name: CI / Docker image
+
+# Builds the image and opens the page in it. Nothing is published.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  image:
+    name: build and open the page
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: docker compose up --build --detach --wait --wait-timeout 60
+      - name: Open the page
+        run: |
+          curl -fsS http://localhost:8080/ | grep -q "<title>Split-flap calibrator</title>"
+          curl -fsS http://localhost:8080/api/about
+      - name: It runs without special rights and stops when told to
+        run: |
+          test "$(docker compose exec -T calibrator id -un)" = sfcal
+          docker compose stop
+          test "$(docker inspect -f '{{.State.ExitCode}}' "$(docker compose ps -aq)")" = 0
+      - if: failure()
+        run: docker compose logs
