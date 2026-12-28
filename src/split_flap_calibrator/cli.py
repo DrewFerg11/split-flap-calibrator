@@ -7,6 +7,8 @@ import sys
 import tempfile
 from pathlib import Path
 
+import cv2
+
 from .artwork import ArtworkError, load_drums
 from .check import check
 from .faults import NOT_CHECKED
@@ -106,10 +108,24 @@ def add_folder(real):
     real.add_argument("--backup", default="backup", help="the folder for the old settings (default: backup)")
 
 
+def add_camera(real):
+    real.add_argument("--camera", type=int, default=0, help="which camera, counted from 0 (default: 0)")
+    real.add_argument("--exposure", type=float, help="lock the exposure at this value (depends on the camera)")
+
+
+def look(camera, file):
+    """Save one picture, to aim the camera with."""
+    picture = camera.picture()
+    file.parent.mkdir(parents=True, exist_ok=True)
+    file.write_bytes(cv2.imencode(".jpg", picture)[1].tobytes())
+    height, width = picture.shape[:2]
+    burnt = 100 * (picture.min(axis=2) >= 250).mean()
+    print(f"{file}: {width} x {height}, brightness {picture.mean():.0f} of 255, {burnt:.1f}% burnt out")
+
+
 def add_real_board(real):
     add_port(real)
-    real.add_argument("--camera", type=int, default=0)
-    real.add_argument("--exposure", type=float, help="lock the exposure at this value (depends on the camera)")
+    add_camera(real)
     real.add_argument("--modules", type=addresses, required=True, help="addresses, such as 1-9")
     real.add_argument("--flaps", help="the app's flap-sets.json, to recognize the flaps")
     real.add_argument(
@@ -125,6 +141,9 @@ def add_real_board(real):
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="sfcal", description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
+    aim = commands.add_parser("look", help="save one picture, to aim the camera (doesn't touch the display)")
+    add_camera(aim)
+    aim.add_argument("--save", type=Path, default=Path("runs/look.jpg"), help="the file (default: runs/look.jpg)")
     add_real_board(commands.add_parser("measure", help="measure a real board (moves it, saves no settings)"))
     add_real_board(commands.add_parser("check", help="measure, then look at every flap (saves no settings)"))
     saves = commands.add_parser("calibrate", help="measure, save new offsets and measure again; undo puts them back")
@@ -194,6 +213,18 @@ def main(argv=None):
 
     from .camera import Camera, CameraError
 
+    if options.command == "look":
+        try:
+            camera = Camera(options.camera, exposure=options.exposure)
+            try:
+                look(camera, options.save)
+            finally:
+                camera.close()
+        except (CameraError, OSError) as error:
+            print(f"Stopped: {error}", file=sys.stderr)
+            return 1
+        return 0
+
     if options.command != "measure" and options.flaps is None:
         parser.error(f"{options.command} needs --flaps, to know what every flap should show")
     if options.outlines and not options.flaps:
@@ -203,6 +234,7 @@ def main(argv=None):
     except (ArtworkError, OSError) as error:
         parser.error(f"can't use the flap list: {error}")
     folder = getattr(options, "backup", None)
+    signal.signal(signal.SIGTERM, signal.default_int_handler)  # so being told to end also puts unproven offsets back
     try:
         board = open_board(options.port, may_save=options.command == "calibrate")
         try:
@@ -215,6 +247,9 @@ def main(argv=None):
             board.close()
     except (BoardError, CameraError, OSError) as error:  # OSError: the port, or the folder for old settings
         print(f"Stopped: {error}", file=sys.stderr)
+        return 1
+    except KeyboardInterrupt:
+        print("Stopped", file=sys.stderr)
         return 1
 
 

@@ -2,6 +2,8 @@
 
 Companion to [split-flap](https://github.com/DrewFerg11/split-flap). Read [docs/design.md](docs/design.md) first.
 
+**Asked to calibrate or check a display, not to change this code?** Follow [docs/agents.md](docs/agents.md) instead.
+
 - **Explain the design on its own terms.** Say what it does and why, backed by our own measurements and tests.
 - **Give credit in [LICENSE.md](LICENSE.md).** If something builds on another project's work, add it there with a link, and
   check that its license allows the use. Ask people before quoting or naming them from a chat.
