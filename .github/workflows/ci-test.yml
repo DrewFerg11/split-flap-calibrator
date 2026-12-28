@@ -30,3 +30,25 @@ jobs:
       - run: ruff check .
       - run: ruff format --check .
       - run: pytest
+
+  windows:
+    name: ${{ matrix.name }}
+    runs-on: windows-2025
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: pytest on Windows
+            extras: dev
+            tests: tests
+          - name: the page in Chrome on Windows
+            extras: dev,browser
+            tests: tests/test_page.py
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: pip install -e ".[${{ matrix.extras }}]"
+      - run: pytest ${{ matrix.tests }}
