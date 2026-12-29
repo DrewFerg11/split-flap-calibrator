@@ -15,8 +15,8 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  # Version 0.2.0. Docker goes by the digest.
-  EMULATOR: ghcr.io/drewferg11/split-flap-display-emulator:0.2.0@sha256:aef570747499c185d819ce51ac9aeea37d5768584398d01b9df8c4c759866b63
+  # Version 0.3.1. Docker goes by the digest.
+  EMULATOR: ghcr.io/drewferg11/split-flap-display-emulator:0.3.1@sha256:f836606fe7c401bd1bce03e895d659f37fd13439f62fd8013df2e45f2acd8efa
 
 jobs:
   emulator:
@@ -28,7 +28,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: DrewFerg11/Split-Flap-Display
-          ref: 19f29198802b6ab2d7ece40b5fa02abea2258269
+          ref: 364e149dac6c740abb558992728f9690926f2769
           path: firmware
           persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
