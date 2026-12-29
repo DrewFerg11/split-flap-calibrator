@@ -18,7 +18,12 @@ import cv2
 from .artwork import ArtworkError, load_drums
 from .board import BoardError
 from .offsets import BackupError, undo
-from .run import Runner
+from .run import PICTURES, Runner, work
+from .split_flap_display import calibrate as display_stops
+from .split_flap_display import page as display_page
+from .split_flap_display.board import DisplayBoard
+from .split_flap_display.sim import SimDisplay
+from .web import is_split_flap_display
 
 LOCAL = ("localhost", "127.0.0.1", "[::1]")
 LARGEST = 32 * 1024 * 1024  # bytes in one request: a camera picture is about 1 MB
@@ -35,6 +40,9 @@ SAFE = {
 }
 
 
+STOPPED = {"calibrate": "Stopped. Settings that weren't proven yet were put back."}
+
+
 class Refused(Exception):
     def __init__(self, status, message):
         super().__init__(message)
@@ -42,7 +50,7 @@ class Refused(Exception):
 
 
 class Service:
-    """What the page can ask for. demo: a simulated board instead of a controller and a camera."""
+    """What the page can ask for. demo: a simulated display instead of a real one and a camera."""
 
     def __init__(self, folder, demo=None, password=None):
         self.folder, self.demo, self.password = Path(folder), demo, password
@@ -90,18 +98,23 @@ class Service:
                 os.replace(Path(trial) / name, self.folder / name)
         return self.flaps()
 
-    def open_board(self, url, password=None, may_save=False):
+    def find(self, body):
+        """(whether it is a Split-Flap-Display, what opens its board) for the address in a request."""
         if self.demo:
-            return self.demo
+            return isinstance(self.demo, SimDisplay), lambda may_save=False: self.demo
+        url = str(body.get("controller", ""))
+        if is_split_flap_display(url):
+            return True, partial(DisplayBoard, url)
         from .web_board import WebBoard
 
-        return WebBoard(url, password or self.password, may_save)
+        return False, partial(WebBoard, url, body.get("password") or self.password)
 
     def connect(self, body):
-        """The modules a controller knows. Nothing moves."""
-        board = self.open_board(str(body.get("controller", "")), body.get("password"))
-        places = [{"address": a, "row": row, "column": column} for a, row, column in board.layout()]
-        return {"modules": places, "flaps": self.flaps(), "undo": self.newest_backup() is not None}
+        """Which display it is and which modules it knows. Nothing moves."""
+        other, open_board = self.find(body)
+        places = [{"address": a, "row": row, "column": column} for a, row, column in open_board().layout()]
+        found = {"display": "Split-Flap-Display" if other else "split-flap", "modules": places}
+        return found | {"flaps": None if other else self.flaps(), "undo": self.newest_backup(other) is not None}
 
     def start(self, body):
         try:
@@ -109,24 +122,41 @@ class Service:
             command, owner = str(body["command"]), str(body["owner"])
         except (KeyError, TypeError, ValueError) as error:
             raise Refused(400, "choose the modules in view") from error
+        if command not in PICTURES or not addresses:
+            raise Refused(400, "nothing to do")
+        other, open_board = self.find(body)
+        open_board = partial(open_board, may_save=command == "calibrate")
+        if other:
+
+            def run(board, camera, say):
+                return display_page.work(command, board, camera, addresses, self.backups, say)
+
+            self.runner.start(owner, open_board, run, STOPPED.get(command, "Stopped."))
+            return {"pictures": display_page.pictures(command, len(addresses), 37)}
         drums = self.demo.demo_drums() if self.demo else self.drums()
         if command != "measure" and not drums:
             raise Refused(400, "choose the app's flap list first, to know what every flap should show")
-        url, password = str(body.get("controller", "")), body.get("password")
-        board = partial(self.open_board, url, password, may_save=command == "calibrate")
-        self.runner.start(command, owner, board, addresses, drums, self.backups)
-        return {}
 
-    def newest_backup(self):
-        return max(self.backups.glob("offsets-*.json"), default=None)
+        def run(board, camera, say):
+            return work(command, board, camera, addresses, drums, self.backups, say)
+
+        self.runner.start(owner, open_board, run, STOPPED.get(command, "Stopped."))
+        return {"pictures": PICTURES[command]}
+
+    def newest_backup(self, other):
+        return max(self.backups.glob("stops-*.json" if other else "offsets-*.json"), default=None)
 
     def undo(self, body):
-        with self.runner.alone("Putting the old offsets back"):  # no run can start or be going on in here
-            file = self.newest_backup()
+        with self.runner.alone("Putting the old settings back"):  # no run can start or be going on in here
+            other, open_board = self.find(body) if any(self.backups.glob("*.json")) else (False, None)
+            file = self.newest_backup(other)
             if file is None:
                 raise Refused(404, "there is nothing to undo")
-            board = self.open_board(str(body.get("controller", "")), body.get("password"), may_save=True)
-            results = undo(board, file)
+            board = open_board(may_save=True)
+            if other:
+                results = [(number, None, text) for number, text in display_stops.undo(board, file)]
+            else:
+                results = undo(board, file)
         return {"file": file.name, "modules": [{"address": a, "uid": uid, "text": text} for a, uid, text in results]}
 
 
@@ -198,7 +228,7 @@ class Handler(BaseHTTPRequestHandler):
             version, state = self.service.runner.look(seen and int(seen))
             self.reply(200, {"version": version} | state)
         elif url.path == "/api/about":
-            self.reply(200, {"demo": bool(self.service.demo), "flaps": self.service.flaps()})
+            self.reply(200, {"demo": bool(self.service.demo)})
         elif url.path == "/api/demo.jpg" and self.service.demo:
             picture = cv2.imencode(".jpg", self.service.demo.picture(), [cv2.IMWRITE_JPEG_QUALITY, 95])[1]
             self.reply(200, picture.tobytes(), "image/jpeg")

@@ -3,7 +3,6 @@
 const $ = (id) => document.getElementById(id);
 const me = crypto.getRandomValues(new Uint32Array(2)).join("-"); // the page that starts a run sends its pictures
 const LAG = 250; // ms: longer than a webcam's own delay, so a picture never shows the flaps from before a move
-const PICTURES = { measure: 95, check: 150, calibrate: 190 }; // about how many a run takes
 let demo = false, track = null, places = [], sending = 0, last = null;
 let kept = {}; // camera settings that are held
 
@@ -164,11 +163,35 @@ function showBoard(modules) {
   $("modules").hidden = $("actions").hidden = false;
 }
 
+const GUIDES = "https://github.com/DrewFerg11/split-flap-calibrator/blob/main/docs/";
+const NOT_CONNECTED = $("project-name").textContent;
+
+/** Which project the display belongs to: their names are easy to mix up. Without one: not connected. */
+function showProject(display, size = "") {
+  $("project").toggleAttribute("data-connected", Boolean(display));
+  $("project-name").textContent = display ?? NOT_CONNECTED;
+  $("project-size").textContent = size;
+  $("guide").hidden = !display;
+  if (display) $("guide").href = `${GUIDES}${display.toLowerCase()}.md`;
+  for (const part of document.querySelectorAll("[data-display]")) part.hidden = part.dataset.display !== display;
+}
+
+/** Another address may be another display: nothing can start there before it is connected. */
+function disconnect() {
+  showProject();
+  $("modules").hidden = $("actions").hidden = $("report").hidden = true;
+  $("boxes").replaceChildren();
+}
+
 async function connect() {
-  const { modules, flaps, undo } = await call("api/connect", target());
+  const asked = target();
+  const { display, modules, flaps, undo } = await call("api/connect", asked);
+  if (target().controller !== asked.controller) throw new Error("the address was changed meanwhile: connect again");
   if (!modules.length) throw new Error("the controller doesn't know any modules yet: use Scan on its page");
-  localStorage.setItem("controller", $("controller").value.trim());
-  showFlaps(flaps);
+  localStorage.setItem("controller", asked.controller);
+  showProject(display, `${modules.length} modules`);
+  if (demo) $("flaps").hidden = true;
+  if (flaps) showFlaps(flaps);
   showBoard(modules);
   $("undo").hidden = !undo;
 }
@@ -206,11 +229,12 @@ async function start() {
   $("report").hidden = true;
   $("boxes").replaceChildren();
   for (const tile of document.querySelectorAll(".tile")) delete tile.dataset.result;
-  await call("api/start", { ...target(), command, modules, owner: me });
-  $("bar").dataset.command = command;
+  const { pictures } = await call("api/start", { ...target(), command, modules, owner: me });
+  $("bar").dataset.pictures = pictures;
 }
 
 function verdict(m) {
+  if (m.verdict) return m.verdict;
   if (m.problem) return ["bad", m.problem];
   if (m.change) return m.change.saved
     ? ["good", `New offset saved (${m.change.old} → ${m.change.new}), now ${flaps(m.change.after)}`]
@@ -252,7 +276,8 @@ function showReport(result) {
   const all = result.modules.length;
   $("verdict").textContent = (fine === all ? `All ${all} modules are fine.` : `${fine} of ${all} modules are fine.`)
     + (result.command === "calibrate" ? "" : " No settings were saved.")
-    + (result.flaps_known ? "" : " Without a flap list, a module that is off by whole flaps looks fine.");
+    + (result.flaps_known ? "" : " Without a flap list, a module that is off by whole flaps looks fine.")
+    + (result.note ? ` ${result.note}` : "");
   $("report").hidden = false;
   showBoxes(result.modules);
   if (result.backup) $("undo").hidden = false;
@@ -278,12 +303,12 @@ function showBoxes(modules) {
 
 function show(state) {
   const mine = state.owner === me;
-  $("start").disabled = state.running;
+  $("start").disabled = $("controller").disabled = state.running;
   $("undo").disabled = state.running;
   $("stop").hidden = !state.running || !state.owner; // an undo has no owner and takes a moment only
   $("progress").hidden = !state.running;
   $("doing").textContent = state.doing + (state.running && state.owner && !mine ? " (started from another page)" : "");
-  $("bar").value = Math.min(0.97, state.pictures / (PICTURES[$("bar").dataset.command] ?? 150));
+  $("bar").value = Math.min(0.97, state.pictures / ($("bar").dataset.pictures ?? 150));
   if (state.error && mine) say(state.error);
   if (state.result && state.result !== last && !state.running) showReport(state.result);
   if (mine && state.wanted && state.wanted !== sending) {
@@ -316,6 +341,7 @@ $("open-camera").addEventListener("click", (e) => attempt(e.target, () => openCa
 $("cameras").addEventListener("change", (e) => attempt(e.target, () => openCamera(e.target.value)));
 $("exposure").addEventListener("change", (e) => attempt(e.target, setExposure));
 $("connect").addEventListener("submit", (e) => { e.preventDefault(); attempt(e.submitter ?? $("start"), connect); });
+$("controller").addEventListener("input", disconnect);
 $("outline-files").addEventListener("change", askDrums);
 $("save-flaps").addEventListener("click", (e) => attempt(e.target, saveFlaps));
 $("start").addEventListener("click", (e) => attempt(e.target, start));
@@ -332,10 +358,9 @@ $("undo").addEventListener("click", (e) => attempt(e.target, async () => {
   const about = await (await fetch("api/about")).json();
   demo = about.demo;
   $("controller").value = localStorage.getItem("controller") ?? "";
-  showFlaps(about.flaps);
   if (demo) {
     $("demo").hidden = $("demo-picture").hidden = false;
-    $("no-camera").hidden = $("connect").hidden = $("flaps").hidden = true;
+    $("no-camera").hidden = $("connect").hidden = true;
     await demoFrame();
     await connect();
   }

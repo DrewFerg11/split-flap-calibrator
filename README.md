@@ -1,114 +1,75 @@
 # split-flap-calibrator
 
-Calibrates and checks a [split-flap](https://github.com/DrewFerg11/split-flap) display with a webcam: aim the camera, start
-it, and get every module stopping in the middle of the right flap.
+Calibrates a split-flap display with a webcam: aim the camera, start it, and get every module stopping in the middle of the right
+flap. No AI is needed: it compares pictures.
 
-**Early development.** It finds the modules and measures them. The method was tested on a real nine-module display; this code has
-so far run on a simulated board and on recordings from that test.
+## Which display do you have?
 
-**Two displays have nearly the same name.** This tool is for [split-flap](https://github.com/DrewFerg11/split-flap): many
-modules with an encoder, 52 flaps each. Support for
-[Split-Flap-Display](https://github.com/DrewFerg11/Split-Flap-Display), with up to 16 modules and one letter on each, is being
-added: see [below](#split-flap-display). Everything else on this page is about split-flap.
+It supports two projects with nearly the same name. They have different hardware and firmware, so each has its own guide:
 
-## Why
+| | [split-flap](https://github.com/DrewFerg11/split-flap) | [Split-Flap-Display](https://github.com/DrewFerg11/Split-Flap-Display) |
+| --- | --- | --- |
+| Modules | 52 flaps, with an encoder | 37 or 48 flaps with one letter each, no encoder |
+| Display | any number of modules and one controller | up to 16 modules in one or two rows |
+| What gets saved | one offset for each module | a stop for every letter |
+| You also need | the app's flap list | nothing |
+| **Guide** | **[docs/split-flap.md](docs/split-flap.md)** | **[docs/split-flap-display.md](docs/split-flap-display.md)** |
 
-The motor's encoder makes a module repeatable, but each build ends up with its flaps in a slightly different place relative to
-the home sensor. A module can stop early or late, or show the flap next to the right one. One setting per module, `foff`,
-corrects it. This tool works that setting out by watching the flaps fall.
+Not sure? Give the calibrator the display's address. It finds out which one it is before anything moves.
 
-## Try it
+**Early development.** Calibrating works on simulated displays and with the real firmware of both projects in an emulator. It hasn't
+been done on a real display with this code yet.
 
-```bash
-pip install -e ".[dev]"
-sfcal sim                                                   # a simulated board, no hardware
-sfcal look --camera 0                                       # one picture in runs/, to aim the camera
-sfcal measure --port COM6 --camera 0 --modules 1-9 --flaps flap-sets.json          # a real one
-sfcal check --port COM6 --camera 0 --modules 1-9 --flaps flap-sets.json            # and look at every flap
-sfcal calibrate --port COM6 --camera 0 --modules 1-9 --flaps flap-sets.json        # and save new offsets
-sfcal undo --port COM6                                                             # put the old offsets back
-sfcal serve                                                 # the same as a web page, or --demo for a simulated board
-```
+## Three ways to run it
 
-`--flaps` is the app's flap list, such as split-flap's `applications/premier-league/flap-sets/flap-sets.json`. Without it a module
-that is a whole flap off looks right. To check icons and arrows too, add the outlines they were printed from, one file for each
-drum: `--outlines digit=digits.json`.
-
-`measure` also lists flaps that look wrong among those it photographs, up to nine on each module: blank, swapped or not like the
-artwork. `check` goes on to look at all of them, which takes one more turn of the drums, or two if something looks wrong.
-
-`--port` also takes the controller's address, such as `http://192.168.1.20`, so no USB cable is needed. That needs a controller with
-the nudge in its web API (split-flap after controller v0.1.0-rc.7), and modules with firmware from the same time or later keep
-their brake lead. If the controller has an admin password, put it in the environment variable `SFCAL_PASSWORD`. The
-controller has no HTTPS, so commands carry that password unencrypted, as its own web page does: use a network you trust.
-
-For a real board: put the camera on something solid, square to the display and with every module in view, and turn on
-**Pause updates** in the controller's web page. `measure` and `check` move the drums and save no settings.
-
-`calibrate` writes the old settings to a file in `backup/` first, saves new offsets, and measures again. An offset that the second
-measurement doesn't confirm is put back, and modules it isn't sure about are left alone.
-
-### With an AI agent
-
-An agent that can run commands on the computer with the webcam can do all of this for you. Open this folder with it and ask it to
-calibrate your display: it finds its instructions in [docs/agents.md](docs/agents.md). It only runs the commands above; the measuring
-is the same and needs no AI. If the agent looks at a camera picture, that picture goes to the company behind it.
-
-### Web page
-
-`sfcal serve`, then open http://localhost:8080: turn on the camera, connect to the controller, choose the modules in view and press
-Start. The browser takes the pictures, so keep the page in front during a run. It reaches the controller over the network only. The
-flap list and the old settings are kept in `sfcal-data/`.
-
-Browsers only allow the camera at `localhost` or over HTTPS. The page has no login, so it listens on this computer only. To open it
-by another name behind an HTTPS proxy, use `--host` and `--name`, and only on a network you trust.
-
-The same page in Docker, on the computer with the webcam:
+**In the browser, with Docker.** On the computer with the webcam, in this folder:
 
 ```bash
 docker compose up --build --detach
 ```
 
-The container needs no camera or USB port: the browser takes the pictures, and the controller is reached over the network. The flap
-list and the old settings stay in the volume `data`.
+Open http://localhost:8080, turn on the camera, connect to the display, choose the modules in view and press Start. The browser
+takes the pictures, so keep the page in front during a run. The container needs no camera or USB port. Your flap list and the old
+settings stay in the volume `data`.
 
-On another computer, such as a home server, the page needs HTTPS for the camera, so put it behind an HTTPS proxy that passes the
-page's name on unchanged. Tell the calibrator that name in `compose.yaml`, below `build: .`:
-
-```yaml
-    command: [--name, calibrator.example]
-```
-
-Pictures are measured in memory by `sfcal` and go nowhere else. Only `sfcal look` saves one, on your computer.
-
-## Split-Flap-Display
-
-**In progress:** `sfcal` can measure, check and calibrate one, but so far only a simulated display and the real firmware in an
-emulator. It has not been used on a real display yet, and the web page can't do it yet.
-
-It needs firmware with `/calibration` in its web API, which is on that project's `main` and not in a release yet. Let the display
-show a fixed text first, not a clock or a date, and put it in view of the camera like any other. Then:
+**On the command line,** with Python 3.11 or newer:
 
 ```bash
-sfcal sim --display Split-Flap-Display                                    # a simulated one, no hardware
-sfcal measure --port http://192.168.1.21 --camera 0 --modules 1-16        # a real one, counted from the top left
-sfcal check --port http://192.168.1.21 --camera 0 --modules 1-16          # also stop at every letter and look at it
-sfcal calibrate --port http://192.168.1.21 --camera 0 --modules 1-16      # save a stop for every letter, and prove it
-sfcal undo --port http://192.168.1.21                                     # put the old stops back
+pip install .
+sfcal sim                                   # a simulated split-flap, no hardware
+sfcal sim --display Split-Flap-Display      # a simulated Split-Flap-Display
+sfcal look --camera 0                       # one picture in runs/, to aim the camera
+sfcal serve                                 # the same web page without Docker; --demo simulates a display
 ```
 
-It turns every drum once in small steps and finds where each of its 37 or 48 flaps falls. No flap list is needed: the order of the
-letters is fixed, so the one blank flap tells which is which. Only `calibrate` and `undo` save settings. The old ones go to a file
-in `backup/` first, and a module that doesn't show every letter right afterwards gets them back.
+The guides have the commands for a real display.
 
-## Roadmap
+**With an AI agent** that can run commands on the computer with the webcam. Open this folder with it and ask it to calibrate your
+display: it finds its instructions in [docs/agents.md](docs/agents.md). It only runs the commands; the measuring is the same. If the
+agent looks at a camera picture, that picture goes to the company behind it.
 
-1. Find the modules, recognize their flaps and measure how far each stops from the middle: **written, next a run on a real
-   display**
-2. Check all 52 flaps on every module: wrong, swapped, blank or stuck: **written, not yet run on a real display**
-3. Save offsets, with undo: **written, not yet run on a real display**
-4. A web page: pick a camera, press Start, read the report: **written, not yet used with a real camera or display**
-5. A Docker image: **written, not yet used with a real controller**
+## Good to know
+
+- **The camera** has to stand on something solid, square to the display, with every module you want to calibrate in view.
+- **Measuring and checking save nothing.** Calibrating writes the old settings to a file first and can be undone. New settings that
+  the pictures don't confirm are put back.
+- **Pictures** are measured in memory and go nowhere else. Only `sfcal look` saves one, on your computer.
+- **Browsers only allow the camera** at `localhost` or over HTTPS. The page has no login, so it listens on this computer only. On
+  another computer, such as a home server, put it behind an HTTPS proxy that passes the page's name on unchanged, only on a network
+  you trust, and tell the calibrator that name in `compose.yaml`, below `build: .`:
+
+  ```yaml
+      command: [--name, calibrator.example]
+  ```
+
+## Where it stands
+
+| | split-flap | Split-Flap-Display |
+| --- | --- | --- |
+| Measure, check, calibrate, undo | written | written |
+| Web page and Docker | written | written |
+| Simulated, and real firmware in an emulator | tested | tested |
+| A real display | the method was tested on nine modules, this code not yet | not yet |
 
 [docs/design.md](docs/design.md) has how it works, what was learned on real hardware and the open questions.
 [docs/emulator.md](docs/emulator.md) has how it is tested against the real firmware without a display.

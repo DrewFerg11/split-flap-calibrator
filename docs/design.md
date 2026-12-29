@@ -149,6 +149,9 @@ module gets its old stops back.
 
 **Undo** puts back what is in the file, but only on modules that still have the stops that `calibrate` saved.
 
+**On the web page** the server asks the address which display it is, and gives the page a finished verdict for each module. So the
+page itself is the same for both, apart from the flap list and two hints.
+
 Its `/settings` page also has the Wi-Fi password in its answer. Only the seven hardware settings that are needed are kept.
 
 **Tested:** with simulated drums, some of them spaced as measured on a real display, and with the real firmware in its emulator (see

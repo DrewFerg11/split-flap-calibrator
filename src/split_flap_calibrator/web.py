@@ -14,13 +14,13 @@ class Web:
     def __init__(self, url, password=None, timeout=5):
         parts = urlsplit(url)
         if parts.scheme != "http" or not parts.hostname:
-            raise BoardError(f"{url} isn't a controller's address, such as http://192.168.1.20")
+            raise BoardError(f"{url} isn't the address of a display, such as http://192.168.1.20")
         self.host, self.timeout = (parts.hostname, parts.port or 80), timeout
         self.password = {"X-Admin-Password": password} if password else {}
         self.patience = timeout  # seconds to keep trying to connect: a wrong address shows soon, a run holds out longer
 
     def _connect(self):
-        """A connection to the controller. Nothing is sent yet, so this can be tried again and again."""
+        """A connection to the display. Nothing is sent yet, so this can be tried again and again."""
         end = time.monotonic() + self.patience
         while True:
             connection = http.client.HTTPConnection(*self.host, timeout=min(2, self.timeout))
@@ -31,7 +31,7 @@ class Web:
             except OSError as error:
                 connection.close()
                 if time.monotonic() > end:
-                    raise BoardError(f"the controller can't be reached: {error or type(error).__name__}") from error
+                    raise BoardError(f"the display can't be reached: {error or type(error).__name__}") from error
                 time.sleep(0.3)
 
     def _call(self, method, path, body=None, tries=3):
@@ -49,7 +49,7 @@ class Web:
                 return reply.status, json.loads(data)
             except (OSError, http.client.HTTPException, ValueError) as error:
                 if not left:
-                    raise BoardError(f"the controller doesn't answer: {error or type(error).__name__}") from error
+                    raise BoardError(f"the display doesn't answer: {error or type(error).__name__}") from error
                 time.sleep(0.3)
             finally:
                 connection.close()
