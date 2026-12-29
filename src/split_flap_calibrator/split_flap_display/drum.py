@@ -66,8 +66,9 @@ def find_blank(contrasts):
 
 
 def read_drum(changes, places, pictures, turn, count):
-    """Where each letter starts to show, in the order of the letters. pictures[i] was taken at places[i][1]."""
+    """Where each letter starts to show, and a picture of each. pictures[i] was taken at places[i][1]."""
     drops = find_drops(changes, between(*zip(*places, strict=True), turn), turn, count)
     taken = np.array([end for _, end in places], float)
     seen = [pictures[int(np.argmin(apart(taken, middle, turn)))] for middle in middles(drops, turn)]
-    return np.roll(drops, -find_blank([contrast(p) for p in seen]))
+    blank = find_blank([contrast(p) for p in seen])
+    return np.roll(drops, -blank), seen[blank:] + seen[:blank]

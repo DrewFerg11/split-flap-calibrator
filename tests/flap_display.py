@@ -69,15 +69,20 @@ class FlapDisplay:
                     self.display.jog(dict(enumerate(steps, 1)))
                 self.completed += 1
                 return 202, {"type": "success"}
+            case "POST", "/calibration":
+                for module in body["modules"]:
+                    if len(module["flaps"]) not in (0, len(self.display.letters)):
+                        return 400, {"type": "error", "message": "flaps needs one value per character"}
+                    self.display.save({module["index"] + 1: {k: module[k] for k in ("stepsPerRot", "flaps")}})
+                self.completed += 1
+                return 202, {"type": "success"}
         return 404, None
 
     def state(self):
         modules = []
         for number, drum in self.display.drums.items():
             offset = self.offsets[number - 1]
-            module = {"index": number - 1, "enabled": drum.enabled, "stepsPerRot": 0, "flaps": []}
-            if drum.saved:
-                module |= {"stepsPerRot": drum.steps, "flaps": drum.saved}
+            module = {"index": number - 1, "enabled": drum.enabled} | drum.saved
             module |= {"magnetPosition": MAGNET + offset, "position": (drum.position + MAGNET + offset) % drum.steps}
             module |= {"lastRevolution": drum.last_turn, "missedMagnets": drum.lost, "homingFailures": 0}
             modules.append(module)

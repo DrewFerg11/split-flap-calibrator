@@ -8,6 +8,7 @@ import pytest
 
 from split_flap_calibrator.board import BoardError
 from split_flap_calibrator.split_flap_display.board import DisplayBoard
+from split_flap_calibrator.split_flap_display.calibrate import calibrate, undo
 from split_flap_calibrator.split_flap_display.measure import measure
 from split_flap_calibrator.web import is_split_flap_display
 
@@ -37,7 +38,7 @@ def board():
             assert "still starting" in str(error) and time.monotonic() < end, error
             time.sleep(0.5)
     time.sleep(10 / PACE)  # then it shows a word
-    return DisplayBoard(URL, pace=PACE)
+    return DisplayBoard(URL, may_save=True, pace=PACE)
 
 
 def test_every_flap_is_found(board, camera):
@@ -49,3 +50,18 @@ def test_every_flap_is_found(board, camera):
         assert abs(module.turn - real["steps_per_rotation"]) <= 3
         off = (module.starts - np.array(camera.starts(module.number)) + module.turn / 2) % module.turn - module.turn / 2
         assert np.abs(off).max() <= 8  # half a nudge, and how finely the firmware sees its magnet. A flap is 55
+
+
+def test_calibrating_and_undoing(board, camera, tmp_path):
+    before = [board.calibration(n) for n in (2, 9)]
+    _, changes, left, file = calibrate(board, camera, [2, 9], tmp_path)
+    assert {c.number: c.result for c in changes} | left == {2: "saved", 9: left.get(9, "saved")}
+    assert left.get(9) in (None, "already in the middle of every flap")
+    for change in changes:  # as the firmware has them, against where the flaps really are
+        real = camera.look()[change.number]["mechanics"]
+        turn, starts = real["steps_per_rotation"], np.array(camera.starts(change.number))
+        middle = starts + turn / len(starts) / 2
+        stops = np.array(board.modules()[change.number - 1].stops)
+        assert np.abs((stops - middle + turn / 2) % turn - turn / 2).max() <= 10  # a flap is 55
+    assert all(result == "old stops back" for _, result in undo(board, file))
+    assert [board.calibration(n) for n in (2, 9)] == before

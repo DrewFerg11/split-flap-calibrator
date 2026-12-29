@@ -156,7 +156,7 @@ def main(argv=None):
     saves = commands.add_parser("calibrate", help="measure, save new offsets and measure again; undo puts them back")
     add_real_board(saves)
     add_folder(saves)
-    back = commands.add_parser("undo", help="put back the offsets that calibrate changed (doesn't move anything)")
+    back = commands.add_parser("undo", help="put back the settings that calibrate changed (doesn't move anything)")
     add_port(back)
     add_folder(back)
     back.add_argument("file", nargs="?", help="which file with old settings (default: the newest)")
@@ -178,10 +178,9 @@ def main(argv=None):
         from .split_flap_display.cli import run as run_display
         from .split_flap_display.sim import SimDisplay
 
-        if options.run != "measure":
-            parser.error(f"{options.run} can't be used with a {NAME} yet, only measure")
         display = SimDisplay(options.seed)
-        return run_display(display, display, list(display.drums))
+        with tempfile.TemporaryDirectory() as folder:
+            return run_display(options.run, display, display, list(display.drums), folder)
 
     if options.command == "sim":
         from .sim import SimBoard, demo_drums
@@ -215,12 +214,11 @@ def main(argv=None):
         except BoardError as error:
             print(f"Stopped: {error}", file=sys.stderr)
             return 1
-        if other and options.command != "measure":
-            parser.error(f"{options.command} can't be used with a {NAME} yet, only measure")
-        if other and (options.flaps or options.outlines):
-            parser.error(f"a {NAME} needs no --flaps or --outlines: its flaps are always the same")
-    else:
-        other = False
+        if other:
+            from .split_flap_display.cli import main as main_display
+
+            signal.signal(signal.SIGTERM, signal.default_int_handler)  # as below
+            return main_display(options, parser.error)
 
     if options.command == "undo":
         file = options.file or max(Path(options.backup).glob("offsets-*.json"), default=None)
@@ -268,19 +266,10 @@ def main(argv=None):
     folder = getattr(options, "backup", None)
     signal.signal(signal.SIGTERM, signal.default_int_handler)  # so being told to end also puts unproven offsets back
     try:
-        if other:
-            from .split_flap_display.board import DisplayBoard
-
-            board = DisplayBoard(options.port)
-        else:
-            board = open_board(options.port, may_save=options.command == "calibrate")
+        board = open_board(options.port, may_save=options.command == "calibrate")
         try:
             camera = Camera(options.camera, exposure=options.exposure)
             try:
-                if other:
-                    from .split_flap_display.cli import run as run_display
-
-                    return run_display(board, camera, options.modules)
                 return run(options.command, board, camera, options.modules, drums, folder)
             finally:
                 camera.close()
