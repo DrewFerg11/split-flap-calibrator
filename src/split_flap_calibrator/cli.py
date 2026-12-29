@@ -15,6 +15,8 @@ from .faults import NOT_CHECKED
 from .measure import measure
 from .offsets import IN_THE_MIDDLE, RESTORED, BackupError, calibrate, read_backup, undo
 
+NAME = "Split-Flap-Display"  # the other kind of display, see split_flap_display/
+
 
 def addresses(text):
     first, _, last = text.partition("-")
@@ -90,7 +92,7 @@ def add_port(real):
     real.add_argument(
         "--port",
         required=True,
-        help="the controller: its USB port, such as COM6, or its address, such as http://192.168.1.20",
+        help="the display: its address, such as http://192.168.1.20, or for split-flap also its USB port, such as COM6",
     )
 
 
@@ -126,15 +128,20 @@ def look(camera, file):
 def add_real_board(real):
     add_port(real)
     add_camera(real)
-    real.add_argument("--modules", type=addresses, required=True, help="addresses, such as 1-9")
-    real.add_argument("--flaps", help="the app's flap-sets.json, to recognize the flaps")
+    real.add_argument(
+        "--modules",
+        type=addresses,
+        required=True,
+        help="such as 1-9. split-flap: their addresses. Split-Flap-Display: counted from the top left, row by row",
+    )
+    real.add_argument("--flaps", help="split-flap only: the app's flap-sets.json, to recognize the flaps")
     real.add_argument(
         "--outlines",
         type=outline,
         action="append",
         default=[],
         metavar="DRUM=FILE",
-        help="the lines a drum's flaps were printed from, for icons and arrows; once for each drum",
+        help="split-flap only: the lines a drum's flaps were printed from, for icons and arrows; once for each drum",
     )
 
 
@@ -161,10 +168,20 @@ def main(argv=None):
     )
     page.add_argument("--data", default="sfcal-data", help="the folder for the flap list and old settings")
     page.add_argument("--demo", action="store_true", help="a simulated display, no controller or camera needed")
-    simulated = commands.add_parser("sim", help="measure a simulated 3 x 3 board")
+    simulated = commands.add_parser("sim", help="measure a simulated display")
+    simulated.add_argument("--display", choices=["split-flap", NAME], default="split-flap", help="which kind")
     simulated.add_argument("--run", choices=["measure", "check", "calibrate"], default="measure")
     simulated.add_argument("--seed", type=int, default=0)
     options = parser.parse_args(argv)
+
+    if options.command == "sim" and options.display == NAME:
+        from .split_flap_display.cli import run as run_display
+        from .split_flap_display.sim import SimDisplay
+
+        if options.run != "measure":
+            parser.error(f"{options.run} can't be used with a {NAME} yet, only measure")
+        display = SimDisplay(options.seed)
+        return run_display(display, display, list(display.drums))
 
     if options.command == "sim":
         from .sim import SimBoard, demo_drums
@@ -189,6 +206,21 @@ def main(argv=None):
             print("Stopping", flush=True)
         service.runner.finish()
         return 0
+
+    if options.command != "look" and "://" in options.port:
+        from .web import is_split_flap_display
+
+        try:  # asking doesn't move anything
+            other = is_split_flap_display(options.port)
+        except BoardError as error:
+            print(f"Stopped: {error}", file=sys.stderr)
+            return 1
+        if other and options.command != "measure":
+            parser.error(f"{options.command} can't be used with a {NAME} yet, only measure")
+        if other and (options.flaps or options.outlines):
+            parser.error(f"a {NAME} needs no --flaps or --outlines: its flaps are always the same")
+    else:
+        other = False
 
     if options.command == "undo":
         file = options.file or max(Path(options.backup).glob("offsets-*.json"), default=None)
@@ -236,10 +268,19 @@ def main(argv=None):
     folder = getattr(options, "backup", None)
     signal.signal(signal.SIGTERM, signal.default_int_handler)  # so being told to end also puts unproven offsets back
     try:
-        board = open_board(options.port, may_save=options.command == "calibrate")
+        if other:
+            from .split_flap_display.board import DisplayBoard
+
+            board = DisplayBoard(options.port)
+        else:
+            board = open_board(options.port, may_save=options.command == "calibrate")
         try:
             camera = Camera(options.camera, exposure=options.exposure)
             try:
+                if other:
+                    from .split_flap_display.cli import run as run_display
+
+                    return run_display(board, camera, options.modules)
                 return run(options.command, board, camera, options.modules, drums, folder)
             finally:
                 camera.close()

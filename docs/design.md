@@ -114,6 +114,36 @@ a webcam into a container. It answers to `localhost` only, unless `compose.yaml`
 
 `.dockerignore` lets in only the files the image needs, so pictures and backups can't end up in it.
 
+## Split-Flap-Display
+
+The code for this other display is in `split_flap_display/`. The camera, finding modules, and talking over the network are shared;
+measuring isn't, because the modules work differently:
+
+- **No encoder.** A stepper motor turns the drum, and a sensor sees a magnet once a turn. So a position is a number of motor steps
+  after the magnet. `/calibration` in its web API gives those positions and turns modules by a number of steps.
+- **Every flap has its own place.** On a real display the distance between two drops went from 44 to 71 steps, where 55 is even. One
+  offset for each module can't correct that, so the firmware can store a stop for every letter, and that is what gets measured.
+- **Motors differ.** Some turn in 2048 steps, others in about 2038. The firmware's own count from magnet to magnet tells.
+
+**One turn, in nudges.** After homing, all drums turn together in nudges of a sixth of a flap, with a picture after each. A nudge in
+which a module's picture changes much more than otherwise is one in which a flap fell. That places each drop to within half a nudge,
+about 5 steps. The change is the spread of the difference between two pictures, so light that gets brighter all over doesn't count.
+
+**Which flap is which.** A drum has exactly one blank flap and its letters are always in the same order, so finding the blank one
+gives all of them. On pictures of a real display, the blank flap had less than a quarter of the contrast of the next emptiest one, on
+all 15 modules.
+
+**Unclear means no result:** when not all flaps are seen falling, two fall together, no flap is clearly the blank one, a turn takes
+far too many or too few steps, or the firmware lost the magnet.
+
+**A display that moves by itself** would spoil the measurement, for example when it shows a clock. The firmware counts its moves, so
+that is noticed and the run stops.
+
+Its `/settings` page also has the Wi-Fi password in its answer. Only the seven hardware settings that are needed are kept.
+
+**Tested:** with simulated drums, some of them spaced as measured on a real display, and with the real firmware in its emulator (see
+[emulator.md](emulator.md)). Not yet on a real display, and drums with 48 flaps only in simulation.
+
 ## Tested on recordings
 
 The code has replayed pictures and counts kept from the real display below:
