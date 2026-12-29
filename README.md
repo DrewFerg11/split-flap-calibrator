@@ -83,8 +83,8 @@ Pictures are measured in memory by `sfcal` and go nowhere else. Only `sfcal look
 
 ## Split-Flap-Display
 
-**In progress:** `sfcal` can measure one, not calibrate it yet, and only a simulated display and the real firmware in an
-emulator have been measured so far.
+**In progress:** `sfcal` can measure, check and calibrate one, but so far only a simulated display and the real firmware in an
+emulator. It has not been used on a real display yet, and the web page can't do it yet.
 
 It needs firmware with `/calibration` in its web API, which is on that project's `main` and not in a release yet. Let the display
 show a fixed text first, not a clock or a date, and put it in view of the camera like any other. Then:
@@ -92,10 +92,14 @@ show a fixed text first, not a clock or a date, and put it in view of the camera
 ```bash
 sfcal sim --display Split-Flap-Display                                    # a simulated one, no hardware
 sfcal measure --port http://192.168.1.21 --camera 0 --modules 1-16        # a real one, counted from the top left
+sfcal check --port http://192.168.1.21 --camera 0 --modules 1-16          # also stop at every letter and look at it
+sfcal calibrate --port http://192.168.1.21 --camera 0 --modules 1-16      # save a stop for every letter, and prove it
+sfcal undo --port http://192.168.1.21                                     # put the old stops back
 ```
 
 It turns every drum once in small steps and finds where each of its 37 or 48 flaps falls. No flap list is needed: the order of the
-letters is fixed, so the one blank flap tells which is which. It saves no settings.
+letters is fixed, so the one blank flap tells which is which. Only `calibrate` and `undo` save settings. The old ones go to a file
+in `backup/` first, and a module that doesn't show every letter right afterwards gets them back.
 
 ## Roadmap
 

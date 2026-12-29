@@ -1,6 +1,6 @@
 """Turn every drum once and watch where each flap falls. Saves nothing."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import numpy as np
 
@@ -20,6 +20,7 @@ class Module:
     box: tuple | None = None
     starts: np.ndarray | None = None  # where each letter starts to show, steps after the magnet
     turn: int = 0  # steps in a real turn of this motor
+    photos: list = field(default_factory=list)  # each letter as it looked half way between two drops
     problem: str | None = None
 
     @property
@@ -100,7 +101,7 @@ def watch_turn(board, camera, modules, say=silent):
         else:
             say(f"Reading the drum of module {module.number}")
             try:
-                module.starts = read_drum(*seen[module.number], module.turn, count)
+                module.starts, module.photos = read_drum(*seen[module.number], module.turn, count)
             except Unclear as why:
                 module.problem = str(why)
 

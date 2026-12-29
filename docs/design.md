@@ -139,6 +139,16 @@ far too many or too few steps, or the firmware lost the magnet.
 **A display that moves by itself** would spoil the measurement, for example when it shows a clock. The firmware counts its moves, so
 that is noticed and the run stops.
 
+**Saving.** Every letter gets the middle between the drop that shows it and the next one as its stop. Modules that already stop
+within 0.15 of a flap from the middle everywhere are left as they are. The old stops are written to a file first.
+
+**Proving it.** After saving, the modules go to every letter, and each picture is compared with the pictures of the same flaps from
+the measuring turn. It has to fit its own letter better than the three before and after it. Letters further away don't count, because
+O and 0 can be printed the same, and a stop that is off shows a flap close by. One wrong letter, or a run that breaks off, and the
+module gets its old stops back.
+
+**Undo** puts back what is in the file, but only on modules that still have the stops that `calibrate` saved.
+
 Its `/settings` page also has the Wi-Fi password in its answer. Only the seven hardware settings that are needed are kept.
 
 **Tested:** with simulated drums, some of them spaced as measured on a real display, and with the real firmware in its emulator (see

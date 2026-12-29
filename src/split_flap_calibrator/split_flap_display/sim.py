@@ -37,12 +37,17 @@ class Drum:
         self.angle = rng.randrange(self.turn)  # steps after the magnet, really
         self.position = 0  # the same, as counted by the firmware
         self.last_turn, self.lost, self.enabled = 0, 0, True
-        self.steps, self.saved = STEPS, None
+        self.steps, self.homing = STEPS, False
+        self.saved = {"stepsPerRot": 0, "flaps": []}  # 0 and none: as the firmware assumes
 
     def home(self):
         self.angle = self.position = 0
 
     def jog(self, steps):
+        if self.homing:  # by way of the magnet, to where it was sent
+            self.angle = self.position = (self.position + steps) % self.steps
+            self.homing = False
+            return
         to_magnet = self.turn - self.angle
         if steps < to_magnet:
             self.angle += steps
@@ -59,9 +64,15 @@ class Drum:
         flap = int(np.argmin(since))
         return flap, since[flap] / self.flap
 
+    def save(self, calibration):
+        self.saved = dict(calibration)
+        steps = calibration["stepsPerRot"] or STEPS
+        self.homing = steps != self.steps  # its position was counted on another scale
+        self.steps, self.position = steps, self.position % steps
+
     def stops(self):
-        if self.saved:
-            return tuple(self.saved)
+        if self.saved["flaps"]:
+            return tuple(flap % self.steps for flap in self.saved["flaps"])
         return tuple(
             int(int(i * self.steps / len(self.letters)) - MAGNET) % self.steps for i in range(len(self.letters))
         )
@@ -94,6 +105,13 @@ class SimDisplay:
         for number, count in steps.items():
             if self.drums[number].enabled:
                 self.drums[number].jog(count)
+
+    def calibration(self, number):
+        return self.drums[number].saved
+
+    def save(self, calibrations):
+        for number, calibration in calibrations.items():
+            self.drums[number].save(calibration)
 
     def stop(self):
         pass
