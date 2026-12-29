@@ -10,6 +10,8 @@
 <body>
 <header>
   <h1>Split-flap calibrator</h1>
+  <p id="project" role="status"><span id="project-name">Not connected: works with split-flap and Split-Flap-Display</span>
+    <span id="project-size"></span> <a id="guide" target="_blank" rel="noopener" hidden>Guide</a></p>
   <p id="demo" hidden>Simulated display: nothing real moves</p>
 </header>
 <main>
@@ -38,12 +40,11 @@
         <label class="grow">Address <input id="controller" placeholder="http://192.168.1.20" autocomplete="url" spellcheck="false" required></label>
         <button type="submit">Connect</button>
       </div>
+      <p class="hint">Of a split-flap controller or a Split-Flap-Display, as in the browser when you open its own page.</p>
       <details id="password-box"><summary>Admin password</summary>
         <label>Only if the controller has one <input id="password" type="password" autocomplete="off"></label>
       </details>
-      <p class="hint">Of a split-flap controller or a Split-Flap-Display, as in the browser when you open its own page.</p>
     </form>
-    <p id="kind" hidden></p>
 
     <details id="flaps" data-display="split-flap" hidden>
       <summary>Flap list: <span id="flaps-state">none</span></summary>

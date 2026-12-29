@@ -163,13 +163,31 @@ function showBoard(modules) {
   $("modules").hidden = $("actions").hidden = false;
 }
 
+const GUIDES = "https://github.com/DrewFerg11/split-flap-calibrator/blob/main/docs/";
+const NOT_CONNECTED = $("project-name").textContent;
+
+/** Which project the display belongs to: their names are easy to mix up. Without one: not connected. */
+function showProject(display, size = "") {
+  $("project").toggleAttribute("data-connected", Boolean(display));
+  $("project-name").textContent = display ?? NOT_CONNECTED;
+  $("project-size").textContent = size;
+  $("guide").hidden = !display;
+  if (display) $("guide").href = `${GUIDES}${display.toLowerCase()}.md`;
+  for (const part of document.querySelectorAll("[data-display]")) part.hidden = part.dataset.display !== display;
+}
+
+/** Another address may be another display: nothing can start there before it is connected. */
+function disconnect() {
+  showProject();
+  $("modules").hidden = $("actions").hidden = $("report").hidden = true;
+  $("boxes").replaceChildren();
+}
+
 async function connect() {
   const { display, modules, flaps, undo } = await call("api/connect", target());
   if (!modules.length) throw new Error("the controller doesn't know any modules yet: use Scan on its page");
   localStorage.setItem("controller", $("controller").value.trim());
-  $("kind").textContent = `${display}, ${modules.length} modules`;
-  $("kind").hidden = false;
-  for (const part of document.querySelectorAll("[data-display]")) part.hidden = part.dataset.display !== display;
+  showProject(display, `${modules.length} modules`);
   if (demo) $("flaps").hidden = true;
   if (flaps) showFlaps(flaps);
   showBoard(modules);
@@ -283,7 +301,7 @@ function showBoxes(modules) {
 
 function show(state) {
   const mine = state.owner === me;
-  $("start").disabled = state.running;
+  $("start").disabled = $("controller").disabled = state.running;
   $("undo").disabled = state.running;
   $("stop").hidden = !state.running || !state.owner; // an undo has no owner and takes a moment only
   $("progress").hidden = !state.running;
@@ -321,6 +339,7 @@ $("open-camera").addEventListener("click", (e) => attempt(e.target, () => openCa
 $("cameras").addEventListener("change", (e) => attempt(e.target, () => openCamera(e.target.value)));
 $("exposure").addEventListener("change", (e) => attempt(e.target, setExposure));
 $("connect").addEventListener("submit", (e) => { e.preventDefault(); attempt(e.submitter ?? $("start"), connect); });
+$("controller").addEventListener("input", disconnect);
 $("outline-files").addEventListener("change", askDrums);
 $("save-flaps").addEventListener("click", (e) => attempt(e.target, saveFlaps));
 $("start").addEventListener("click", (e) => attempt(e.target, start));

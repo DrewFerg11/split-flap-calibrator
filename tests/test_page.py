@@ -7,6 +7,7 @@ import cv2
 import pytest
 
 from controller import Controller
+from flap_display import FlapDisplay
 from split_flap_calibrator.server import Service, make_server
 from split_flap_calibrator.sim import WORDS, SimBoard
 from split_flap_calibrator.split_flap_display.sim import SimDisplay
@@ -104,7 +105,8 @@ def test_a_split_flap_display(visit):
     display = SimDisplay(columns=2)
     page = visit(display)
     report = run(page, "calibrate", [1, 2])
-    assert page.inner_text("#kind") == "Split-Flap-Display, 4 modules"
+    assert page.inner_text("#project-name") == "Split-Flap-Display" and page.inner_text("#project-size") == "4 modules"
+    assert page.get_attribute("#guide", "href").endswith("/docs/split-flap-display.md")
     assert "fixed text first" in page.inner_text("#actions") and "Pause updates" not in page.inner_text("#actions")
     assert not page.is_visible("#flaps")
     assert "All 2 modules are fine" in report and report.count("every letter is right") == 2
@@ -112,6 +114,27 @@ def test_a_split_flap_display(visit):
     page.click("#undo")
     message(page, "Module 1: old stops back")
     assert display.calibration(1)["flaps"] == []
+
+
+def test_another_address_has_to_be_connected_first(visit):
+    controller, display = Controller(SimBoard(0)), FlapDisplay(SimDisplay(columns=2))
+    try:
+        page = visit()
+        for url, name, guide in (
+            (controller.url, "split-flap", "/split-flap.md"),
+            (display.url, "Split-Flap-Display", "/split-flap-display.md"),
+        ):
+            page.fill("#controller", url)
+            assert "Not connected" in page.inner_text("#project") and not page.is_visible("#guide")
+            assert not page.is_visible("#start") and not page.is_visible("#flaps")
+            page.click("#connect button")
+            page.wait_for_selector("#start")
+            assert page.inner_text("#project-name") == name
+            assert page.get_attribute("#guide", "href").endswith(guide)
+            assert page.is_visible("#flaps") == (name == "split-flap")
+    finally:
+        controller.close()
+        display.close()
 
 
 def test_check_every_flap(visit):
@@ -141,6 +164,7 @@ def test_the_camera_and_a_controller(visit, tmp_path):
         now = page.evaluate("camera")
         assert (now["exposureMode"], now["exposureTime"], now["whiteBalanceMode"]) == ("manual", 156, "continuous")
 
+        assert "works with split-flap and Split-Flap-Display" in page.inner_text("#project")
         page.fill("#controller", "nonsense")
         page.click("#connect button")
         message(page, "isn't the address of a display")
