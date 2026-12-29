@@ -26,3 +26,13 @@ SFCAL_EMULATOR=localhost:5601 pytest tests/emulator
 
 On Windows or macOS, run the bridge in a Linux container with `BRIDGE_HOST=0.0.0.0` and ports 5601 and 5602 published on
 `127.0.0.1`. Without `SFCAL_EMULATOR` they are skipped.
+
+## Split-Flap-Display
+
+[Split-Flap-Display-Emulator](https://github.com/DrewFerg11/Split-Flap-Display-Emulator) does the same for the other display. It is
+published as a container, which also builds the firmware. `serve_flap_display.py` runs in there and passes on the firmware's web page
+and the emulator's control API. The camera is drawn from where the emulator says each drum really is. The motors, magnets and
+sensors differ between modules, but the flaps are evenly spaced.
+
+`.github/workflows/ci-emulator-flap-display.yml` has the commands, and they work the same with Docker on Windows or macOS. Without
+`SFCAL_FLAP_DISPLAY` this test is skipped.

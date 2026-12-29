@@ -6,6 +6,11 @@ it, and get every module stopping in the middle of the right flap.
 **Early development.** It finds the modules and measures them. The method was tested on a real nine-module display; this code has
 so far run on a simulated board and on recordings from that test.
 
+**Two displays have nearly the same name.** This tool is for [split-flap](https://github.com/DrewFerg11/split-flap): many
+modules with an encoder, 52 flaps each. Support for
+[Split-Flap-Display](https://github.com/DrewFerg11/Split-Flap-Display), with up to 16 modules and one letter on each, is being
+added: see [below](#split-flap-display). Everything else on this page is about split-flap.
+
 ## Why
 
 The motor's encoder makes a module repeatable, but each build ends up with its flaps in a slightly different place relative to
@@ -75,6 +80,22 @@ page's name on unchanged. Tell the calibrator that name in `compose.yaml`, below
 ```
 
 Pictures are measured in memory by `sfcal` and go nowhere else. Only `sfcal look` saves one, on your computer.
+
+## Split-Flap-Display
+
+**In progress:** `sfcal` can measure one, not calibrate it yet, and only a simulated display and the real firmware in an
+emulator have been measured so far.
+
+It needs firmware with `/calibration` in its web API, which is on that project's `main` and not in a release yet. Let the display
+show a fixed text first, not a clock or a date, and put it in view of the camera like any other. Then:
+
+```bash
+sfcal sim --display Split-Flap-Display                                    # a simulated one, no hardware
+sfcal measure --port http://192.168.1.21 --camera 0 --modules 1-16        # a real one, counted from the top left
+```
+
+It turns every drum once in small steps and finds where each of its 37 or 48 flaps falls. No flap list is needed: the order of the
+letters is fixed, so the one blank flap tells which is which. It saves no settings.
 
 ## Roadmap
 
