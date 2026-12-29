@@ -132,6 +132,16 @@ def test_another_address_has_to_be_connected_first(visit):
             assert page.inner_text("#project-name") == name
             assert page.get_attribute("#guide", "href").endswith(guide)
             assert page.is_visible("#flaps") == (name == "split-flap")
+
+        # The answer from the old address comes when another one is already filled in.
+        held = []
+        page.route("**/api/connect", held.append)
+        with page.expect_request("**/api/connect"):
+            page.click("#connect button")
+        page.fill("#controller", controller.url)
+        held[0].continue_()
+        message(page, "The address was changed meanwhile")
+        assert "Not connected" in page.inner_text("#project") and not page.is_visible("#start")
     finally:
         controller.close()
         display.close()

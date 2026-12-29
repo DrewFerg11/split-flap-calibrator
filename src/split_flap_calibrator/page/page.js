@@ -184,9 +184,11 @@ function disconnect() {
 }
 
 async function connect() {
-  const { display, modules, flaps, undo } = await call("api/connect", target());
+  const asked = target();
+  const { display, modules, flaps, undo } = await call("api/connect", asked);
+  if (target().controller !== asked.controller) throw new Error("the address was changed meanwhile: connect again");
   if (!modules.length) throw new Error("the controller doesn't know any modules yet: use Scan on its page");
-  localStorage.setItem("controller", $("controller").value.trim());
+  localStorage.setItem("controller", asked.controller);
   showProject(display, `${modules.length} modules`);
   if (demo) $("flaps").hidden = true;
   if (flaps) showFlaps(flaps);
