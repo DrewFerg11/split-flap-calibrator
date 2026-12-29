@@ -167,7 +167,8 @@ def main(argv=None):
         "--name", action="append", default=[], help="another name the page is opened by, when it is behind HTTPS"
     )
     page.add_argument("--data", default="sfcal-data", help="the folder for the flap list and old settings")
-    page.add_argument("--demo", action="store_true", help="a simulated display, no controller or camera needed")
+    page.add_argument("--demo", action="store_true", help="a simulated display, no real one or camera needed")
+    page.add_argument("--display", choices=["split-flap", NAME], default="split-flap", help="which kind --demo shows")
     simulated = commands.add_parser("sim", help="measure a simulated display")
     simulated.add_argument("--display", choices=["split-flap", NAME], default="split-flap", help="which kind")
     simulated.add_argument("--run", choices=["measure", "check", "calibrate"], default="measure")
@@ -194,8 +195,10 @@ def main(argv=None):
     if options.command == "serve":
         from .server import Service, make_server
         from .sim import SimBoard
+        from .split_flap_display.sim import SimDisplay
 
-        service = Service(options.data, SimBoard() if options.demo else None, os.environ.get("SFCAL_PASSWORD"))
+        demo = (SimDisplay if options.display == NAME else SimBoard)() if options.demo else None
+        service = Service(options.data, demo, os.environ.get("SFCAL_PASSWORD"))
         server = make_server(service, options.host, options.port, options.name)
         print(f"Open http://localhost:{options.port} (Ctrl+C stops it)", flush=True)
         signal.signal(signal.SIGTERM, signal.default_int_handler)  # how Docker stops it

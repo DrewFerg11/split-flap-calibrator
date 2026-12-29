@@ -15,7 +15,7 @@ from .faults import NOT_CHECKED
 from .measure import measure
 from .offsets import calibrate
 
-COMMANDS = ("measure", "check", "calibrate")
+PICTURES = {"measure": 95, "check": 150, "calibrate": 190}  # about how many a run on split-flap takes
 
 
 class Stopped(RuntimeError):
@@ -66,13 +66,11 @@ class Runner:
         finally:
             self._tell(running=False, doing="")
 
-    def start(self, command, owner, open_board, addresses, drums, folder):
-        """owner: the page that sends the pictures. open_board: called in the background, gives the board."""
-        if command not in COMMANDS or not addresses:
-            raise ValueError("nothing to do")
+    def start(self, owner, open_board, work, stopped="Stopped."):
+        """owner: the page that sends the pictures. Both are called in the background: open_board() gives the board,
+        and work(board, camera, say) does the run and gives its result. stopped: what to say after Stop."""
         self._claim("Connecting", owner)
-        work = (command, open_board, addresses, drums, folder)
-        self.thread = threading.Thread(target=self._run, args=work, daemon=True)
+        self.thread = threading.Thread(target=self._run, args=(open_board, work, stopped), daemon=True)
         self.thread.start()
 
     def stop(self):
@@ -86,36 +84,24 @@ class Runner:
         with self.news:
             self.news.wait_for(lambda: not self.state["running"], patience)
 
-    def _run(self, command, open_board, addresses, drums, folder):
+    def _run(self, open_board, work, stopped):
         result = error = None
         try:
             board = open_board()
             try:
-                result = self._work(command, board, addresses, drums, folder)
+                result = work(board, self, lambda text: self._tell(doing=text))
             except Exception:
                 board.stop()
                 raise
             finally:
                 board.close()
         except Stopped:
-            error = "Stopped. Offsets that weren't proven yet were put back." if command == "calibrate" else "Stopped."
+            error = stopped
         except (BoardError, CameraError, OSError) as problem:
             error = str(problem)
         except Exception as problem:  # the page must never show a run that isn't there any more
             error = f"Something went wrong in the calibrator: {type(problem).__name__}: {problem}"
         self._tell(running=False, doing="", wanted=None, result=result, error=error)
-
-    def _work(self, command, board, addresses, drums, folder):
-        def doing(text):
-            self._tell(doing=text)
-
-        if command == "calibrate":
-            modules, changes, left, file = calibrate(board, self, addresses, drums, folder, doing, doing)
-            return {"command": command, "backup": file and file.name} | summary(modules, bool(drums), changes, left)
-        modules = measure(board, self, addresses, drums=drums, say=doing)
-        if command == "check":
-            check(board, self, modules, doing)
-        return {"command": command} | summary(modules, bool(drums))
 
     def picture(self):
         with self.news:
@@ -151,6 +137,17 @@ class Runner:
             self.arrived = (number, picture)
             self.news.notify_all()
         return True
+
+
+def work(command, board, camera, addresses, drums, folder, say):
+    """Do a run on split-flap. Gives its result for the page."""
+    if command == "calibrate":
+        modules, changes, left, file = calibrate(board, camera, addresses, drums, folder, say, say)
+        return {"command": command, "backup": file and file.name} | summary(modules, bool(drums), changes, left)
+    modules = measure(board, camera, addresses, drums=drums, say=say)
+    if command == "check":
+        check(board, camera, modules, say)
+    return {"command": command} | summary(modules, bool(drums))
 
 
 def frame(module):

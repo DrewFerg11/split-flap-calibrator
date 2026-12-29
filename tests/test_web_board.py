@@ -106,7 +106,7 @@ def test_a_module_that_is_missing(controller):
 
 @pytest.mark.parametrize("url", ["https://10.0.0.1", "http://", "ftp://x"])
 def test_a_wrong_address(url):
-    with pytest.raises(BoardError, match="isn't a controller's address"):
+    with pytest.raises(BoardError, match="isn't the address of a display"):
         WebBoard(url)
 
 

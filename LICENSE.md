@@ -22,6 +22,13 @@ Credit: **Split-Flap Calibrator by Drew Ferguson (DrewFerg11)**,
 Google Fonts serves, not modified:
 <https://fonts.gstatic.com/s/leaguegothic/v13/qFdR35CBi4tvBz81xy7WG7ep-BQAY7Krj7feObpH_9ahg9U.woff2>
 
+## The displays it works with
+
+[Split-Flap-Display](https://github.com/DrewFerg11/Split-Flap-Display) is a fork of
+[jhoff/Split-Flap-Display](https://github.com/jhoff/Split-Flap-Display), and its hardware was designed by
+[Morgan Manly](https://github.com/ManlyMorgan/Split-Flap-Display). The calibrator talks to its web API and contains none of its code
+or models.
+
 ## Commercial use
 
 For commercial use, ask first by opening an issue at <https://github.com/DrewFerg11/split-flap/issues>.

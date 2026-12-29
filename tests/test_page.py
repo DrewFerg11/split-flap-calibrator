@@ -9,6 +9,7 @@ import pytest
 from controller import Controller
 from split_flap_calibrator.server import Service, make_server
 from split_flap_calibrator.sim import WORDS, SimBoard
+from split_flap_calibrator.split_flap_display.sim import SimDisplay
 
 sync_api = pytest.importorskip("playwright.sync_api")
 
@@ -99,6 +100,20 @@ def test_calibrate_and_undo(visit):
     assert board.saved[7]["foff"] == board.saved[9]["foff"] == OLD
 
 
+def test_a_split_flap_display(visit):
+    display = SimDisplay(columns=2)
+    page = visit(display)
+    report = run(page, "calibrate", [1, 2])
+    assert page.inner_text("#kind") == "Split-Flap-Display, 4 modules"
+    assert "fixed text first" in page.inner_text("#actions") and "Pause updates" not in page.inner_text("#actions")
+    assert not page.is_visible("#flaps")
+    assert "All 2 modules are fine" in report and report.count("every letter is right") == 2
+    assert "send the display a text" in report and "flap list" not in report
+    page.click("#undo")
+    message(page, "Module 1: old stops back")
+    assert display.calibration(1)["flaps"] == []
+
+
 def test_check_every_flap(visit):
     board = SimBoard(0)
     report = run(visit(board), "check", [8])
@@ -128,7 +143,7 @@ def test_the_camera_and_a_controller(visit, tmp_path):
 
         page.fill("#controller", "nonsense")
         page.click("#connect button")
-        message(page, "isn't a controller's address")
+        message(page, "isn't the address of a display")
         page.fill("#controller", controller.url)
         page.click("#connect button")
         page.wait_for_selector("#actions:not([hidden])")

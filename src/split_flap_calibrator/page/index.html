@@ -35,15 +35,17 @@
     <h2 id="display-title">Display</h2>
     <form id="connect">
       <div class="row">
-        <label class="grow">Controller <input id="controller" placeholder="http://192.168.1.20" autocomplete="url" spellcheck="false" required></label>
+        <label class="grow">Address <input id="controller" placeholder="http://192.168.1.20" autocomplete="url" spellcheck="false" required></label>
         <button type="submit">Connect</button>
       </div>
       <details id="password-box"><summary>Admin password</summary>
         <label>Only if the controller has one <input id="password" type="password" autocomplete="off"></label>
       </details>
+      <p class="hint">Of a split-flap controller or a Split-Flap-Display, as in the browser when you open its own page.</p>
     </form>
+    <p id="kind" hidden></p>
 
-    <details id="flaps">
+    <details id="flaps" data-display="split-flap" hidden>
       <summary>Flap list: <span id="flaps-state">none</span></summary>
       <label>The app's list (flap-sets.json) <input id="list-file" type="file" accept=".json"></label>
       <label>Outlines for icons and arrows, optional <input id="outline-files" type="file" accept=".json" multiple></label>
@@ -60,9 +62,10 @@
       <div class="choices" role="radiogroup" aria-label="What to do">
         <label><input type="radio" name="command" value="measure"> <b>Measure</b> <span>How far each module stops from the middle. Saves nothing.</span></label>
         <label><input type="radio" name="command" value="check"> <b>Check every flap</b> <span>Measure, then look at all the flaps. Saves nothing.</span></label>
-        <label><input type="radio" name="command" value="calibrate" checked> <b>Calibrate</b> <span>Measure, save new offsets, measure again. Can be undone.</span></label>
+        <label><input type="radio" name="command" value="calibrate" checked> <b>Calibrate</b> <span>Measure, save new settings, prove them. Can be undone.</span></label>
       </div>
-      <p class="hint">Turn on <b>Pause updates</b> on the controller first, so its app doesn't move the flaps.</p>
+      <p class="hint" data-display="split-flap" hidden>Turn on <b>Pause updates</b> on the controller first, so its app doesn't move the flaps.</p>
+      <p class="hint" data-display="Split-Flap-Display" hidden>Let the display show a fixed text first, not a clock, a date or several words.</p>
       <div class="row">
         <button id="start" class="main" type="button">Start</button>
         <button id="stop" type="button" hidden>Stop</button>

@@ -7,8 +7,11 @@ import cv2
 import numpy as np
 import pytest
 
+from controller import Controller
+from flap_display import FlapDisplay
 from split_flap_calibrator.server import Service, make_server
 from split_flap_calibrator.sim import WORDS, SimBoard
+from split_flap_calibrator.split_flap_display.sim import SimDisplay
 
 OLD = 8142
 
@@ -28,8 +31,9 @@ class Page:
         connection.close()
         return reply.status, json.loads(content) if reply.headers["Content-Type"] == "application/json" else content
 
-    def start(self, command, modules):
-        return self.call("POST", "/api/start", {"command": command, "modules": modules, "owner": self.owner})
+    def start(self, command, modules, controller=""):
+        body = {"command": command, "modules": modules, "owner": self.owner, "controller": controller}
+        return self.call("POST", "/api/start", body)
 
     def follow(self, each=lambda state: None):
         """Send pictures until the run is over. Gives the last state."""
@@ -68,7 +72,8 @@ def test_calibrate_and_undo_from_the_page(serve):
     page, _ = serve(board)
     _, answer = page.call("POST", "/api/connect", {})
     assert answer["modules"][8] == {"address": 9, "row": 3, "column": 3} and not answer["undo"]
-    assert page.start("calibrate", [9]) == (200, {})
+    assert answer["display"] == "split-flap" and answer["flaps"]["drums"] == ["name", "digit"]
+    assert page.start("calibrate", [9]) == (200, {"pictures": 190})
     doing = set()
     state = page.follow(lambda state: doing.add(state["doing"]))
     assert state["error"] is None and "Proving: Watching flaps fall near flap 24" in doing
@@ -79,6 +84,65 @@ def test_calibrate_and_undo_from_the_page(serve):
     assert board.saved[9]["foff"] == module["change"]["new"]
     assert page.call("POST", "/api/undo", {})[1]["modules"][0]["address"] == 9
     assert board.saved[9]["foff"] == OLD
+
+
+def test_a_split_flap_display_from_the_page(serve):
+    display = SimDisplay(columns=2)
+    page, _ = serve(display)
+    _, answer = page.call("POST", "/api/connect", {})
+    assert answer["display"] == "Split-Flap-Display" and answer["flaps"] is None and not answer["undo"]
+    assert answer["modules"][2] == {"address": 3, "row": 2, "column": 1}
+
+    status, answer = page.start("check", [1, 2])
+    state = page.follow()
+    assert status == 200 and state["error"] is None
+    assert answer["pictures"] == pytest.approx(state["pictures"], rel=0.1)  # for the progress bar
+    first, second = state["result"]["modules"]
+    assert first["verdict"][0] == "change" and "37 of 37 letters wrong: blank A B" in first["verdict"][1]
+    assert second["verdict"] == ["good", "Every letter right"] and second["checked"] == 37
+    assert display.calibration(1)["flaps"] == []
+
+    page.start("calibrate", [1])
+    (module,) = page.follow()["result"]["modules"]
+    assert module["verdict"] == ["good", "New stops saved, and every letter is right"]
+    x, y, width, height = display.window(1)
+    left, top, wide, high = module["box"]
+    assert x - 8 <= left and y - 8 <= top and left + wide <= x + width + 8 and top + high <= y + height + 8
+    assert len(display.calibration(1)["flaps"]) == 37
+    assert page.call("POST", "/api/connect", {})[1]["undo"]
+    _, undone = page.call("POST", "/api/undo", {})
+    assert undone["modules"] == [{"address": 1, "uid": None, "text": "old stops back"}]
+    assert display.calibration(1)["flaps"] == []
+
+
+def test_stopping_a_split_flap_display_puts_unproven_stops_back(serve):
+    display = SimDisplay(columns=1)
+    page, _ = serve(display)
+    page.start("calibrate", [1])
+    saved = []
+
+    def stop(state):
+        if state["doing"].startswith("Proving") and not saved:
+            saved.append(len(display.calibration(1)["flaps"]))
+            page.call("POST", "/api/stop")
+
+    state = page.follow(stop)
+    assert saved == [37] and display.calibration(1)["flaps"] == []
+    assert state["error"] == "Stopped. Settings that weren't proven yet were put back."
+
+
+def test_the_page_finds_out_which_display_is_at_an_address(serve):
+    page, _ = serve()
+    display, controller = FlapDisplay(SimDisplay(columns=2)), Controller(SimBoard(0))
+    try:
+        _, one = page.call("POST", "/api/connect", {"controller": display.url})
+        _, other = page.call("POST", "/api/connect", {"controller": controller.url})
+        assert (one["display"], len(one["modules"])) == ("Split-Flap-Display", 4)
+        assert (other["display"], len(other["modules"])) == ("split-flap", 9)
+        assert not [r for r in display.requests if r[0] == "POST"]  # looking moves nothing
+    finally:
+        display.close()
+        controller.close()
 
 
 @pytest.mark.parametrize("closing", [False, True])
@@ -212,10 +276,13 @@ def flap_list(words=WORDS):
 
 def test_a_flap_list_is_kept_and_a_bad_one_changes_nothing(serve):
     page, service = serve()
-    assert page.start("calibrate", [1]) == (
-        400,
-        {"error": "choose the app's flap list first, to know what every flap should show"},
-    )
+    controller = Controller(SimBoard(0))
+    try:
+        status, answer = page.start("calibrate", [1], controller.url)
+    finally:
+        controller.close()
+    error = "choose the app's flap list first, to know what every flap should show"
+    assert (status, answer) == (400, {"error": error})
     status, flaps = page.call("POST", "/api/flaps", {"list": flap_list(), "outlines": {}})
     assert status == 200 and flaps["drums"] == ["name"]
     for bad in (

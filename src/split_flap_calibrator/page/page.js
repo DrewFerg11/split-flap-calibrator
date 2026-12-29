@@ -3,7 +3,6 @@
 const $ = (id) => document.getElementById(id);
 const me = crypto.getRandomValues(new Uint32Array(2)).join("-"); // the page that starts a run sends its pictures
 const LAG = 250; // ms: longer than a webcam's own delay, so a picture never shows the flaps from before a move
-const PICTURES = { measure: 95, check: 150, calibrate: 190 }; // about how many a run takes
 let demo = false, track = null, places = [], sending = 0, last = null;
 let kept = {}; // camera settings that are held
 
@@ -165,10 +164,14 @@ function showBoard(modules) {
 }
 
 async function connect() {
-  const { modules, flaps, undo } = await call("api/connect", target());
+  const { display, modules, flaps, undo } = await call("api/connect", target());
   if (!modules.length) throw new Error("the controller doesn't know any modules yet: use Scan on its page");
   localStorage.setItem("controller", $("controller").value.trim());
-  showFlaps(flaps);
+  $("kind").textContent = `${display}, ${modules.length} modules`;
+  $("kind").hidden = false;
+  for (const part of document.querySelectorAll("[data-display]")) part.hidden = part.dataset.display !== display;
+  if (demo) $("flaps").hidden = true;
+  if (flaps) showFlaps(flaps);
   showBoard(modules);
   $("undo").hidden = !undo;
 }
@@ -206,11 +209,12 @@ async function start() {
   $("report").hidden = true;
   $("boxes").replaceChildren();
   for (const tile of document.querySelectorAll(".tile")) delete tile.dataset.result;
-  await call("api/start", { ...target(), command, modules, owner: me });
-  $("bar").dataset.command = command;
+  const { pictures } = await call("api/start", { ...target(), command, modules, owner: me });
+  $("bar").dataset.pictures = pictures;
 }
 
 function verdict(m) {
+  if (m.verdict) return m.verdict;
   if (m.problem) return ["bad", m.problem];
   if (m.change) return m.change.saved
     ? ["good", `New offset saved (${m.change.old} → ${m.change.new}), now ${flaps(m.change.after)}`]
@@ -252,7 +256,8 @@ function showReport(result) {
   const all = result.modules.length;
   $("verdict").textContent = (fine === all ? `All ${all} modules are fine.` : `${fine} of ${all} modules are fine.`)
     + (result.command === "calibrate" ? "" : " No settings were saved.")
-    + (result.flaps_known ? "" : " Without a flap list, a module that is off by whole flaps looks fine.");
+    + (result.flaps_known ? "" : " Without a flap list, a module that is off by whole flaps looks fine.")
+    + (result.note ? ` ${result.note}` : "");
   $("report").hidden = false;
   showBoxes(result.modules);
   if (result.backup) $("undo").hidden = false;
@@ -283,7 +288,7 @@ function show(state) {
   $("stop").hidden = !state.running || !state.owner; // an undo has no owner and takes a moment only
   $("progress").hidden = !state.running;
   $("doing").textContent = state.doing + (state.running && state.owner && !mine ? " (started from another page)" : "");
-  $("bar").value = Math.min(0.97, state.pictures / (PICTURES[$("bar").dataset.command] ?? 150));
+  $("bar").value = Math.min(0.97, state.pictures / ($("bar").dataset.pictures ?? 150));
   if (state.error && mine) say(state.error);
   if (state.result && state.result !== last && !state.running) showReport(state.result);
   if (mine && state.wanted && state.wanted !== sending) {
@@ -332,10 +337,9 @@ $("undo").addEventListener("click", (e) => attempt(e.target, async () => {
   const about = await (await fetch("api/about")).json();
   demo = about.demo;
   $("controller").value = localStorage.getItem("controller") ?? "";
-  showFlaps(about.flaps);
   if (demo) {
     $("demo").hidden = $("demo-picture").hidden = false;
-    $("no-camera").hidden = $("connect").hidden = $("flaps").hidden = true;
+    $("no-camera").hidden = $("connect").hidden = true;
     await demoFrame();
     await connect();
   }
