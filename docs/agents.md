@@ -66,7 +66,8 @@ sfcal calibrate --port COM6 --camera 0 --exposure -6 --modules 1-9 --flaps flap-
 - `check` measures and then looks at every flap. It saves nothing. A wrong, swapped or blank flap needs the person's hands.
 - `calibrate` keeps the old settings in `backup/`, saves new offsets, measures again, and puts back what that doesn't confirm.
 
-All of them exit with 0 when every module is fine. `check` lists wrong flaps without changing the exit code, so read its output.
+`calibrate` exits with 0 when every module is fine. `measure` and `check` exit with 0 when every module could be measured, also when
+one is off or has wrong flaps: read the output.
 
 To put the last calibration back, without moving anything:
 

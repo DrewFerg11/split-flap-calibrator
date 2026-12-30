@@ -6,11 +6,11 @@ import pytest
 from split_flap_calibrator.analysis import Spot
 from split_flap_calibrator.artwork import make_drums
 from split_flap_calibrator.check import check
-from split_flap_calibrator.cli import report, report_faults
+from split_flap_calibrator.cli import report, report_faults, run
 from split_flap_calibrator.faults import Fault
 from split_flap_calibrator.match import Place, View
 from split_flap_calibrator.measure import Module, inside, recognize
-from split_flap_calibrator.sim import SCALE, SimBoard
+from split_flap_calibrator.sim import SCALE, SimBoard, demo_drums
 
 ADDRESS = 2
 
@@ -67,6 +67,13 @@ def test_faulty_flaps_are_found_anywhere_on_the_drum():
         Fault(30, "both", "blank"),
         Fault(51, "both", "looks like 19"),
     ]
+
+
+def test_wrong_flaps_are_in_the_output_and_not_in_the_exit_code(capsys):
+    board = SimBoard(0)
+    printed(board, {30: 0})
+    assert run("check", board, board, [ADDRESS], demo_drums(), None) == 0
+    assert "module 2, flap 30 (29): blank" in capsys.readouterr().out
 
 
 def test_a_fault_seen_only_once_is_not_reported():

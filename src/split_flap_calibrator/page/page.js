@@ -244,6 +244,7 @@ function verdict(m) {
   if (last.flaps_known && !m.recognized) return ["bad", "Its flaps weren't recognized, so it was left alone"];
   if (m.left) return [m.left === "already in the middle" ? "good" : "bad", m.left[0].toUpperCase() + m.left.slice(1)];
   if (m.early !== null && Math.abs(m.early) >= 0.25) return ["change", "Calibrate it"];
+  if (!last.flaps_known) return ["change", "In the middle of a flap, but maybe not the right one"];
   return ["good", "Fine"];
 }
 
@@ -251,10 +252,11 @@ const flaps = (value) => (value === null ? "" : `${value > 0 ? "+" : value < 0 ?
 
 function showReport(result) {
   last = result;
-  let fine = 0;
+  let fine = 0, measured = 0;
   $("rows").replaceChildren(...result.modules.map((m) => {
     const [kind, text] = verdict(m), row = document.createElement("tr");
     fine += kind === "good";
+    measured += kind !== "bad";
     row.dataset.result = kind;
     const tile = document.querySelector(`.tile[data-address="${m.address}"]`);
     if (tile) tile.dataset.result = kind;
@@ -274,9 +276,10 @@ function showReport(result) {
     return row;
   }));
   const all = result.modules.length;
-  $("verdict").textContent = (fine === all ? `All ${all} modules are fine.` : `${fine} of ${all} modules are fine.`)
+  const [count, are] = result.flaps_known ? [fine, "are fine"] : [measured, "were measured"];
+  $("verdict").textContent = (count === all ? `All ${all} modules ${are}.` : `${count} of ${all} modules ${are}.`)
     + (result.command === "calibrate" ? "" : " No settings were saved.")
-    + (result.flaps_known ? "" : " Without a flap list, a module that is off by whole flaps looks fine.")
+    + (result.flaps_known ? "" : " Choose the flap list and measure again to see whether they show the right flap.")
     + (result.note ? ` ${result.note}` : "");
   $("report").hidden = false;
   showBoxes(result.modules);
