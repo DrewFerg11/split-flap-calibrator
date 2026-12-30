@@ -22,7 +22,7 @@ about 5 minutes, after which every letter was right. Not yet tried on a real dis
 
 ## In the browser
 
-Start it as the [README](../README.md#get-started) says, and enter the address where you open the display's own page.
+Start it as in [the Docker guide](docker.md), and enter the address where you open the display's own page.
 
 ## On the command line
 

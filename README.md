@@ -4,7 +4,7 @@
 
 **Point a webcam at your split-flap display and press Start. Every module ends up stopping on the right flap.**
 
-[Get started](#get-started) · [split-flap guide](docs/split-flap.md) · [Split-Flap-Display guide](docs/split-flap-display.md) · [How it works](docs/design.md) · [Discord](https://discord.gg/Bp3BUVTgJx)
+[Three ways to calibrate](#three-ways-to-calibrate) · [split-flap guide](docs/split-flap.md) · [Split-Flap-Display guide](docs/split-flap-display.md) · [How it works](docs/design.md) · [Discord](https://discord.gg/Bp3BUVTgJx)
 
 [![latest release](https://img.shields.io/github/v/release/DrewFerg11/split-flap-calibrator?include_prereleases&sort=semver&label=release&color=3f68a3&labelColor=161616)](https://github.com/DrewFerg11/split-flap-calibrator/releases)
 [![tests](https://img.shields.io/github/actions/workflow/status/DrewFerg11/split-flap-calibrator/ci-test.yml?branch=main&label=tests&logo=github&logoColor=white&labelColor=161616)](https://github.com/DrewFerg11/split-flap-calibrator/actions/workflows/ci-test.yml)
@@ -21,11 +21,11 @@
 No two split-flap modules are built exactly alike, so a new one often stops a little early, a little late, or on the wrong flap.
 The calibrator turns each module, watches its flaps fall, and saves the settings that put every stop in the middle of its flap.
 
-- **In your browser:** run one container, open a page, and use any webcam
+- **Any webcam:** in your browser, from the command line, or with an AI agent
 - **All modules at once:** 15 modules took about 5 minutes on a real display
 - **Checks its own work:** it looks at the flaps again after saving, and puts back what didn't work
 - **Safe to try:** measuring saves nothing, and a calibration can be undone
-- **No AI, no cloud:** it compares pictures on your own computer
+- **No AI needed, no cloud:** it compares pictures on your own computer
 
 ## Which display do you have?
 
@@ -38,32 +38,17 @@ Two projects have nearly the same name. The calibrator works with both, and find
 | It saves | One offset for each module | One stop for each letter |
 | **Read first** | **[split-flap guide](docs/split-flap.md)** | **[Split-Flap-Display guide](docs/split-flap-display.md)** |
 
-## Get started
+## Three ways to calibrate
 
-You need a webcam and [Docker Desktop](https://www.docker.com/products/docker-desktop/) on the same computer.
+They all measure in the same way. Pick the one that suits you:
 
-1. **Start the calibrator:**
+| | What it does | Good for |
+|---|---|---|
+| **1. [Docker and your browser](docs/docker.md)** | Runs in a container. You use a web page, and the browser takes the pictures | Most people. Nothing else to install |
+| **2. [Command line](docs/command-line.md)** | Runs with Python. You type the commands in a terminal | No Docker, or your own scripts |
+| **3. [AI agent](docs/ai-agent.md)** | An agent types those commands for you and explains the results | People who already use a coding agent |
 
-   ```bash
-   docker run --detach --name split-flap-calibrator --stop-timeout 60 --publish 127.0.0.1:8080:8080 --volume split-flap-calibrator:/data ghcr.io/drewferg11/split-flap-calibrator
-   ```
-
-2. **Aim the camera.** Stand it on something solid, square to the display, with every module in view. Open
-   <http://localhost:8080> and click **Turn on the camera**.
-3. **Connect.** Enter the address where you open the display's own page.
-4. **Calibrate.** Choose the modules in view, select **Calibrate** and click **Start**. Keep the page in front and the camera still
-   until the report appears.
-
-### Without Docker
-
-These measure in the same way:
-
-| Way | Good for |
-|---|---|
-| **[Python](docs/running.md#python)** | The same page, or commands in a terminal |
-| **[An AI agent](docs/running.md#an-ai-agent)** | Letting an agent run those commands and explain the results |
-
-No display yet? [Try a simulated one](docs/running.md#a-simulated-display).
+Each page has the steps from start to finish. For all three you need a webcam that can see the display.
 
 ## Project status
 
@@ -79,7 +64,8 @@ The project is in early development.
 
 | Page | What you'll find |
 |---|---|
-| [Running it](docs/running.md) | Docker, Python, an AI agent, a home server, and where your settings are kept |
+| [split-flap guide](docs/split-flap.md) | What to prepare, and the commands |
+| [Split-Flap-Display guide](docs/split-flap-display.md) | What to prepare, and the commands |
 | [How it works](docs/design.md) | The method, what was learned on real hardware, and open questions |
 | [Testing](docs/emulator.md) | How it's tested against the real firmware without a display |
 

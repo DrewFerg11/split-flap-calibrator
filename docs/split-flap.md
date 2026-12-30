@@ -19,7 +19,7 @@ corrects it. This tool works that setting out by watching the flaps fall.
 
 ## In the browser
 
-Start it as the [README](../README.md#get-started) says, enter the controller's address, and choose the flap list once: it is
+Start it as in [the Docker guide](docker.md), enter the controller's address, and choose the flap list once: it is
 kept.
 
 ## On the command line
