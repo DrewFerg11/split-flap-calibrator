@@ -97,6 +97,29 @@ def test_modules_without_a_clear_answer_get_a_problem_and_the_others_a_result():
     assert problems[6:] == [None, None]
 
 
+@pytest.mark.parametrize("count", [2, 3, 4])
+@pytest.mark.parametrize("times", [1, 2])
+def test_something_else_that_moves_is_not_taken_for_a_module(times, count):
+    """As on a real display. It is looked for once more, and only given up when that is disturbed too."""
+    display, taken = SimDisplay(columns=2), []
+    picture = display.picture
+
+    def passing_by():
+        image = picture()
+        taken.append(1)
+        if len(taken) in (4, 2 * count + 2)[:times]:  # the first look at module 2, and the second one after all modules
+            image[:, 60:] = 200
+        return image
+
+    display.picture = passing_by
+    first, second, *others = measure(display, display, list(range(1, count + 1)))
+    assert not any(module.problem for module in [first, *others])
+    if times == 1:
+        assert second.problem is None and away(second, display.drums[2].starts) <= NUDGE / 2 + 0.5
+    else:
+        assert second.problem.startswith("something else changed in the picture")
+
+
 def test_a_missing_drop_is_not_made_up():
     places = np.arange(0, 2048, 9.0)
     changes = np.ones(len(places))
