@@ -24,7 +24,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: DrewFerg11/Split-Flap-Display
-          ref: f31ef262dd6566c5fa93e58520ded1a64953bdbc
+          ref: f3e2971ec8640e3f5e8e0447a9c0a4317fd00ae8 # v1.5.1
           path: firmware
           persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0

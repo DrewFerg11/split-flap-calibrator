@@ -35,7 +35,7 @@ class DisplayBoard(Web):
         status, answer = self._call("GET", "/settings")
         if status != 200:
             raise BoardError(f"the display didn't send its settings (answer {status})")
-        # The answer also has the Wi-Fi password in it, so only what is needed is kept.
+        # Before v1.5.1 the answer also has the Wi-Fi password in it, so only what is needed is kept.
         settings = {name: answer[name] for name in SETTINGS if name in answer}
         rows = [[int(v) for v in settings[name].split(",") if v] for name in SETTINGS[-2:] if name in settings]
         self.letters = LETTERS.get(int(settings["charset"]), LETTERS[37])
