@@ -11,6 +11,7 @@ from .board import Status
 from .drum import Unclear, changed, middles, read_drum
 
 NUDGES = 6  # for each flap: more place it more finely, but take longer
+TOO_BIG = 2  # times the usual size: more than one module changed. On a real display the largest was 1.2 times the usual
 
 
 @dataclass
@@ -52,13 +53,30 @@ def around(a, b):
 def find_modules(board, camera, modules, say=silent):
     """Turn one module at a time: what changes in the picture is that module."""
     before = camera.picture()
-    for module in modules:
+
+    def find(module):
+        nonlocal before
         say(f"Finding module {module.number}")
+        module.box = None
         for _ in range(2):  # a letter can be much narrower than the next
             board.jog({module.number: round(1.5 * module.status.steps / len(module.status.stops))})
             after = camera.picture()
             module.box = around(module.box, locate(before, after))
             before = after
+
+    def too_big():
+        """All modules are the same size. A larger box also has something else in it, such as a light or a person."""
+        boxes = [m.box for m in modules if m.box]
+        usual = np.median(boxes, axis=0)[2:] if boxes else None
+        return [m for m in modules if m.box and any(np.array(m.box[2:]) > TOO_BIG * usual)]
+
+    for module in modules:
+        find(module)
+    for module in too_big():
+        find(module)
+    for module in too_big():
+        module.problem = "something else changed in the picture while it was being found: measure again"
+    for module in modules:
         if module.box is None:
             module.problem = "not found in the picture"
 
