@@ -31,7 +31,7 @@ class WebBoard(Web):
             if status == 202 and "job" in answer:
                 return answer["job"]
             if status == 401:
-                raise BoardError("the controller wants its admin password: set SFCAL_PASSWORD")
+                raise BoardError("the controller wants its admin password: enter it on the page or set SFCAL_PASSWORD")
             if status != 503 or time.monotonic() > end:
                 raise BoardError(f"the controller refused: {answer.get('error', status)}")
             time.sleep(0.1)

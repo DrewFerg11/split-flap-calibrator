@@ -38,5 +38,5 @@ sfcal undo --port COM6                                                          
 - `calibrate` writes the old settings to a file in `backup/` first, saves new offsets, and measures again. An offset that the second
   measurement doesn't confirm is put back, and modules it isn't sure about are left alone.
 
-If the controller has an admin password, put it in the environment variable `SFCAL_PASSWORD`, or enter it on the page. The controller
-has no HTTPS, so commands carry that password unencrypted, as its own web page does: use a network you trust.
+If the controller has an admin password, put it in the environment variable `SFCAL_PASSWORD`, or enter it on the page after connecting.
+The controller has no HTTPS, so commands carry that password unencrypted, as its own web page does: use a network you trust.
