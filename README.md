@@ -17,8 +17,8 @@ It supports two projects with nearly the same name. They have different hardware
 
 Not sure? Give the calibrator the display's address. It finds out which one it is before anything moves.
 
-**Early development.** Measuring and checking worked on a real Split-Flap-Display. Calibrating works on simulated displays and with the
-real firmware of both projects in an emulator, but hasn't been done on a real display with this code yet.
+**Early development.** Calibrating worked on one real Split-Flap-Display. For split-flap, it works on simulated displays and with the real
+firmware in an emulator, but hasn't been done on a real display with this code yet.
 
 ## Three ways to run it
 
@@ -69,7 +69,7 @@ agent looks at a camera picture, that picture goes to the company behind it.
 | Measure, check, calibrate, undo | written | written |
 | Web page and Docker | written | written |
 | Simulated, and real firmware in an emulator | tested | tested |
-| A real display | the method was tested on nine modules, this code not yet | measure and check: 15 modules, every letter right |
+| A real display | the method was tested on nine modules, this code not yet | calibrated 15 modules, every letter right |
 
 [docs/design.md](docs/design.md) has how it works, what was learned on real hardware and the open questions.
 [docs/emulator.md](docs/emulator.md) has how it is tested against the real firmware without a display.

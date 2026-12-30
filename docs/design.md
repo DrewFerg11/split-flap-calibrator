@@ -129,6 +129,10 @@ measuring isn't, because the modules work differently:
 which a module's picture changes much more than otherwise is one in which a flap fell. That places each drop to within half a nudge,
 about 5 steps. The change is the spread of the difference between two pictures, so light that gets brighter all over doesn't count.
 
+**Finding the modules.** Each is turned alone, and what changes in the picture is that module. On a real display something else once
+changed at that moment, and nearly the whole picture was taken for the module. All modules are the same size, so one that seems more
+than twice as large as usual is looked for again.
+
 **Letters slide.** Before the next flap falls, a letter moves down by about a tenth of its height. On a real display that changed the
 picture almost as much as I turning into J, the two most similar neighbors. So two pictures are compared at every small slide, and
 the best fit counts. That took the weakest fall of a module from about 1.5 times what nearly all other nudges change (95 of 100) to
