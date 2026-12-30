@@ -138,6 +138,12 @@ def test_stops_include_the_offset_of_a_module(web):
     assert second.stops[:2] == ((0 - 760) % 2048, (55 - 760) % 2048)
 
 
+def test_firmware_that_found_no_second_row(web):
+    stand_in = web(SimDisplay(columns=2))
+    stand_in.settings |= {"wireOffsets": "0,0,0,0", "wire1Offsets": ""}
+    assert DisplayBoard(stand_in.url).layout() == [(1, 1, 1), (2, 1, 2), (3, 1, 3), (4, 1, 4)]
+
+
 def test_settings_that_need_a_restart_first(web):
     stand_in = web()
     stand_in.settings["magnetPosition"] += 5

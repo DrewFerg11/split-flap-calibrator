@@ -14,10 +14,6 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
-env:
-  # Version 0.3.1. Docker goes by the digest.
-  EMULATOR: ghcr.io/drewferg11/split-flap-display-emulator:0.3.1@sha256:f836606fe7c401bd1bce03e895d659f37fd13439f62fd8013df2e45f2acd8efa
-
 jobs:
   emulator:
     name: measure a Split-Flap-Display
@@ -28,23 +24,25 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: DrewFerg11/Split-Flap-Display
-          ref: 364e149dac6c740abb558992728f9690926f2769
+          ref: f31ef262dd6566c5fa93e58520ded1a64953bdbc
           path: firmware
           persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.13"
       - run: pip install -e ".[dev]"
+      - name: Read which emulator the firmware is tested with
+        run: python3 firmware/build/scripts/emulator_pin.py >> "$GITHUB_ENV"
       - name: Build the firmware for the emulator
         run: |
           mkdir out
           docker run --rm --network none --user "$(id -u):$(id -g)" -v "$PWD/firmware:/firmware-src:ro" -v "$PWD/out:/out" \
-            --entrypoint python3 "$EMULATOR" /opt/flapsim/native/src/native/build.py --firmware-src /firmware-src --out /out/native-build
+            --entrypoint python3 "$FLAPSIM_IMAGE" /opt/flapsim/native/src/native/build.py --firmware-src /firmware-src --out /out/native-build
       - name: Run the tests
         run: |
           docker run --detach --name display -p 127.0.0.1:5701:5701 -p 127.0.0.1:5702:5702 \
             -v "$PWD/out:/out:ro" -v "$PWD/tests/emulator:/tests:ro" \
-            --entrypoint python3 "$EMULATOR" -u /tests/serve_flap_display.py esp32-16-dual-realistic --seed 7 --speed "$SFCAL_PACE"
+            --entrypoint python3 "$FLAPSIM_IMAGE" -u /tests/serve_flap_display.py esp32-16-dual-realistic --seed 7 --speed "$SFCAL_PACE"
           until docker logs display 2>/dev/null | grep -q '^ready '; do
             test "$(docker inspect -f '{{.State.Running}}' display)" = true || { docker logs display; exit 1; }
             sleep 0.2
