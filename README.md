@@ -1,79 +1,90 @@
-# split-flap-calibrator
+<div align="center">
 
-Calibrates a split-flap display with a webcam: aim the camera, start it, and get every module stopping in the middle of the right
-flap. No AI is needed: it compares pictures.
+# Split-Flap Calibrator
+
+**Point a webcam at your split-flap display and press Start. Every module ends up stopping on the right flap.**
+
+[Get started](#get-started) · [split-flap guide](docs/split-flap.md) · [Split-Flap-Display guide](docs/split-flap-display.md) · [How it works](docs/design.md) · [Discord](https://discord.gg/Bp3BUVTgJx)
+
+[![tests](https://img.shields.io/github/actions/workflow/status/DrewFerg11/split-flap-calibrator/ci-test.yml?branch=main&label=tests&logo=github&logoColor=white&labelColor=161616)](https://github.com/DrewFerg11/split-flap-calibrator/actions/workflows/ci-test.yml)
+[![Docker image](https://img.shields.io/github/actions/workflow/status/DrewFerg11/split-flap-calibrator/ci-docker.yml?branch=main&label=Docker%20image&logo=docker&logoColor=white&labelColor=161616)](https://github.com/DrewFerg11/split-flap-calibrator/actions/workflows/ci-docker.yml)
+[![License: CC BY-NC-SA 4.0](https://img.shields.io/badge/license-CC%20BY--NC--SA%204.0-57606a?labelColor=161616)](LICENSE.md)
+
+[![Works with split-flap](https://img.shields.io/badge/works%20with-split--flap-3f7d5e?labelColor=161616)](docs/split-flap.md)
+[![Works with Split-Flap-Display, firmware v1.5.0 or newer](https://img.shields.io/badge/works%20with-Split--Flap--Display%20v1.5.0%2B-3f68a3?labelColor=161616)](docs/split-flap-display.md)
+
+<!-- The demo goes here -->
+
+</div>
+
+No two split-flap modules are built exactly alike, so a new one often stops a little early, a little late, or on the wrong flap.
+The calibrator turns each module, watches its flaps fall, and saves the settings that put every stop in the middle of its flap.
+
+- **In your browser:** run one container, open a page, and use any webcam
+- **All modules at once:** 15 modules took about 5 minutes on a real display
+- **Checks its own work:** it looks at the flaps again after saving, and puts back what didn't work
+- **Safe to try:** measuring saves nothing, and a calibration can be undone
+- **No AI, no cloud:** it compares pictures on your own computer
 
 ## Which display do you have?
 
-It supports two projects with nearly the same name. They have different hardware and firmware, so each has its own guide:
+Two projects have nearly the same name. The calibrator works with both, and finds out which one it is when you connect.
 
 | | [split-flap](https://github.com/DrewFerg11/split-flap) | [Split-Flap-Display](https://github.com/DrewFerg11/Split-Flap-Display) |
-| --- | --- | --- |
-| Modules | 52 flaps, with an encoder | 37 or 48 flaps with one letter each, no encoder |
-| Display | any number of modules and one controller | up to 16 modules in one or two rows |
-| What gets saved | one offset for each module | a stop for every letter |
-| You also need | the app's flap list | nothing |
-| **Guide** | **[docs/split-flap.md](docs/split-flap.md)** | **[docs/split-flap-display.md](docs/split-flap-display.md)** |
+|---|---|---|
+| Modules | 52 flaps, any number of modules | 37 or 48 flaps, up to 16 modules |
+| You also need | The app's flap list | Firmware v1.5.0 or newer |
+| It saves | One offset for each module | One stop for each letter |
+| **Read first** | **[split-flap guide](docs/split-flap.md)** | **[Split-Flap-Display guide](docs/split-flap-display.md)** |
 
-Not sure? Give the calibrator the display's address. It finds out which one it is before anything moves.
+## Get started
 
-**Early development.** Calibrating worked on one real Split-Flap-Display. For split-flap, it works on simulated displays and with the real
-firmware in an emulator, but hasn't been done on a real display with this code yet.
+You need a webcam and [Docker Desktop](https://www.docker.com/products/docker-desktop/) on the same computer.
 
-## Three ways to run it
+1. **Start the calibrator:**
 
-**In the browser, with Docker.** On the computer with the webcam, in this folder:
+   ```bash
+   git clone https://github.com/DrewFerg11/split-flap-calibrator.git
+   cd split-flap-calibrator
+   docker compose up --build --detach
+   ```
 
-```bash
-docker compose up --build --detach
-```
+2. **Aim the camera.** Stand it on something solid, square to the display, with every module in view. Open
+   <http://localhost:8080> and click **Turn on the camera**.
+3. **Connect.** Enter the address where you open the display's own page.
+4. **Calibrate.** Choose the modules in view, select **Calibrate** and click **Start**. Keep the page in front and the camera still
+   until the report appears.
 
-Open http://localhost:8080, turn on the camera, connect to the display, choose the modules in view and press Start. The browser
-takes the pictures, so keep the page in front during a run. The container needs no camera or USB port. Your flap list and the old
-settings stay in the volume `data`.
+### Without Docker
 
-**On the command line,** with Python 3.11 or newer:
+These measure in the same way:
 
-```bash
-pip install .
-sfcal sim                                   # a simulated split-flap, no hardware
-sfcal sim --display Split-Flap-Display      # a simulated Split-Flap-Display
-sfcal look --camera 0                       # one picture in runs/, to aim the camera
-sfcal serve                                 # the same web page without Docker; --demo simulates a display
-```
+| Way | Good for |
+|---|---|
+| **[Python](docs/running.md#python)** | The same page, or commands in a terminal |
+| **[An AI agent](docs/running.md#an-ai-agent)** | Letting an agent run those commands and explain the results |
 
-The guides have the commands for a real display.
+No display yet? [Try a simulated one](docs/running.md#a-simulated-display).
 
-**With an AI agent** that can run commands on the computer with the webcam. Open this folder with it and ask it to calibrate your
-display: it finds its instructions in [docs/agents.md](docs/agents.md). It only runs the commands; the measuring is the same. If the
-agent looks at a camera picture, that picture goes to the company behind it.
+## Project status
 
-## Good to know
+The project is in early development.
 
-- **The camera** has to stand on something solid, square to the display, with every module you want to calibrate in view.
-- **Measuring and checking save nothing.** Calibrating writes the old settings to a file first and can be undone. New settings that
-  the pictures don't confirm are put back.
-- **Pictures** are measured in memory and go nowhere else. Only `sfcal look` saves one, on your computer.
-- **Browsers only allow the camera** at `localhost` or over HTTPS. The page has no login, so it listens on this computer only. On
-  another computer, such as a home server, put it behind an HTTPS proxy that passes the page's name on unchanged, only on a network
-  you trust, and tell the calibrator that name in `compose.yaml`, below `build: .`:
+| Part | split-flap | Split-Flap-Display |
+|---|---|---|
+| Simulated display | Works | Works |
+| Real firmware in an emulator | Works | Works |
+| Real display | An earlier version of the method was tested on nine modules | Calibrated 15 modules with 37 flaps, in Docker. Not tried with 48 flaps |
 
-  ```yaml
-      command: [--name, calibrator.example]
-  ```
+## Learn more
 
-## Where it stands
-
-| | split-flap | Split-Flap-Display |
-| --- | --- | --- |
-| Measure, check, calibrate, undo | written | written |
-| Web page and Docker | written | written |
-| Simulated, and real firmware in an emulator | tested | tested |
-| A real display | the method was tested on nine modules, this code not yet | calibrated 15 modules, every letter right |
-
-[docs/design.md](docs/design.md) has how it works, what was learned on real hardware and the open questions.
-[docs/emulator.md](docs/emulator.md) has how it is tested against the real firmware without a display.
+| Page | What you'll find |
+|---|---|
+| [Running it](docs/running.md) | Docker, Python, an AI agent, a home server, and where your settings are kept |
+| [How it works](docs/design.md) | The method, what was learned on real hardware, and open questions |
+| [Testing](docs/emulator.md) | How it's tested against the real firmware without a display |
 
 ## License
 
-CC BY-NC-SA 4.0. See [LICENSE.md](LICENSE.md).
+Free to use, modify and share for noncommercial use under [CC BY-NC-SA 4.0](LICENSE.md). Commercial use needs permission. The fonts
+have [their own license](LICENSE.md#fonts).

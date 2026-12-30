@@ -7,13 +7,13 @@ The flaps of a printed drum aren't evenly spaced, so one offset for a module can
 firmware can store a stop for every letter. This tool finds them by turning every drum once in small steps and watching each flap
 fall. It needs no flap list: the letters are always in the same order, so the one blank flap tells which is which.
 
-**Used on one real display so far,** through the web page: 15 modules with 37 flaps, calibrated from scratch in about 5 minutes, after
-which every letter was right. Not yet tried on a real display: drums with 48 flaps, and the command line.
+**Used on one real display so far,** through the web page, with and without Docker: 15 modules with 37 flaps, calibrated from scratch in
+about 5 minutes, after which every letter was right. Not yet tried on a real display: drums with 48 flaps, and the command line.
 
 ## Before you start
 
-- **Firmware with `/calibration` in its web API.** That starts with v1.5.0-rc.1, a pre-release. With older firmware the calibrator says so
-  and moves nothing.
+- **Firmware with `/calibration` in its web API.** That starts with v1.5.0. With older firmware the calibrator says so and moves
+  nothing.
 - **Let the display show a fixed text,** not a clock, a date or several words. If it moves by itself during a run, the run stops.
 - **Keep the picture still.** People walking by, lights, or another display that changes can be taken for a module. In the browser, also
   keep the page uncovered: behind another window it takes pictures much more slowly.
@@ -22,7 +22,7 @@ which every letter was right. Not yet tried on a real display: drums with 48 fla
 
 ## In the browser
 
-Start it as the [README](../README.md#three-ways-to-run-it) says, and enter the address where you open the display's own page.
+Start it as the [README](../README.md#get-started) says, and enter the address where you open the display's own page.
 
 ## On the command line
 
