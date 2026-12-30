@@ -110,7 +110,7 @@ jobs:
           docker run --detach --name split-flap-calibrator --stop-timeout 60 --publish 127.0.0.1:8080:8080 --volume split-flap-calibrator:/data $IMAGE:$VERSION
           \`\`\`
 
-          The [README](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/README.md) has the next steps.
+          The [Docker guide](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/docs/docker.md) has the next steps.
           EOF
           [[ "$VERSION" == *-rc.* ]] && pre=true || pre=false
           gh release create "$GITHUB_REF_NAME" --verify-tag --title "Split-Flap Calibrator $GITHUB_REF_NAME" \
