@@ -66,8 +66,8 @@ def find_modules(board, camera, modules, say=silent):
 
     def too_big():
         """All modules are the same size. A larger box also has something else in it, such as a light or a person."""
-        boxes = [m.box for m in modules if m.box]
-        usual = np.median(boxes, axis=0)[2:] if boxes else None
+        sizes = np.sort([m.box[2:] for m in modules if m.box], axis=0)
+        usual = sizes[(len(sizes) - 1) // 2] if len(sizes) else None  # the median. Of two, the smaller one
         return [m for m in modules if m.box and any(np.array(m.box[2:]) > TOO_BIG * usual)]
 
     for module in modules:
