@@ -127,11 +127,12 @@ def test_another_address_has_to_be_connected_first(visit):
             page.fill("#controller", url)
             assert "Not connected" in page.inner_text("#project") and not page.is_visible("#guide")
             assert not page.is_visible("#start") and not page.is_visible("#flaps")
+            assert not page.is_visible("#password-box")
             page.click("#connect button")
             page.wait_for_selector("#start")
             assert page.inner_text("#project-name") == name
             assert page.get_attribute("#guide", "href").endswith(guide)
-            assert page.is_visible("#flaps") == (name == "split-flap")
+            assert page.is_visible("#flaps") == page.is_visible("#password-box") == (name == "split-flap")
 
         # The answer from the old address comes when another one is already filled in.
         held = []
