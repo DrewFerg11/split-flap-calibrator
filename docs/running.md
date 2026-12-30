@@ -4,15 +4,29 @@ Docker is the easiest way. Python and an AI agent do the same measurements in an
 
 ## Docker
 
-In this repository's folder, on the computer with the webcam:
+On the computer with the webcam:
 
 ```bash
-docker compose up --build --detach     # start it, or update it after a git pull
-docker compose down                    # stop it
+docker run --detach --name split-flap-calibrator --stop-timeout 60 --publish 127.0.0.1:8080:8080 --volume split-flap-calibrator:/data ghcr.io/drewferg11/split-flap-calibrator
 ```
 
 Then open <http://localhost:8080>. The browser takes the pictures and the container reaches the display over the network, so it needs no
-camera or USB port. Your flap list and the old settings are kept in the volume `data`, also when you stop or update it.
+camera or USB port. Your flap list and the old settings are kept in the volume `split-flap-calibrator`, also when you stop or update it.
+
+```bash
+docker stop split-flap-calibrator     # stop it
+docker start split-flap-calibrator    # start it again
+```
+
+**To update it,** get the new image and remove the old container, then run the first command again:
+
+```bash
+docker pull ghcr.io/drewferg11/split-flap-calibrator
+docker rm --force split-flap-calibrator
+```
+
+The [releases page](https://github.com/DrewFerg11/split-flap-calibrator/releases) lists what changed. To run the newest code instead, clone
+this repository and start it there with `docker compose up --build --detach`. That one keeps its settings in a volume of its own.
 
 If a split-flap controller has an admin password, type it into the page when you connect.
 
@@ -39,7 +53,13 @@ picture, that picture goes to the company behind it.
 
 ## A simulated display
 
-Nothing real moves, and you need no camera:
+Nothing real moves, and you need no camera. With Docker, after stopping the real one:
+
+```bash
+docker run --rm --publish 127.0.0.1:8080:8080 ghcr.io/drewferg11/split-flap-calibrator --demo
+```
+
+With Python:
 
 ```bash
 sfcal serve --demo                                  # the page, with a simulated split-flap
@@ -52,7 +72,7 @@ sfcal sim                                           # one measurement in the ter
 Browsers only allow the camera at `localhost` or over HTTPS. The page has no login, so it listens on this computer only.
 
 To run it on a home server, put it behind an HTTPS proxy that passes the page's name on unchanged, only on a network you trust. Tell the
-calibrator that name in `compose.yaml`, below `build: .`:
+calibrator that name by adding `--name calibrator.example` to the end of the `docker run` command, or in `compose.yaml` below `build: .`:
 
 ```yaml
     command: [--name, calibrator.example]

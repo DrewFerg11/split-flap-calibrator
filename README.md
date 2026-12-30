@@ -6,6 +6,7 @@
 
 [Get started](#get-started) · [split-flap guide](docs/split-flap.md) · [Split-Flap-Display guide](docs/split-flap-display.md) · [How it works](docs/design.md) · [Discord](https://discord.gg/Bp3BUVTgJx)
 
+[![latest release](https://img.shields.io/github/v/release/DrewFerg11/split-flap-calibrator?include_prereleases&sort=semver&label=release&color=3f68a3&labelColor=161616)](https://github.com/DrewFerg11/split-flap-calibrator/releases)
 [![tests](https://img.shields.io/github/actions/workflow/status/DrewFerg11/split-flap-calibrator/ci-test.yml?branch=main&label=tests&logo=github&logoColor=white&labelColor=161616)](https://github.com/DrewFerg11/split-flap-calibrator/actions/workflows/ci-test.yml)
 [![Docker image](https://img.shields.io/github/actions/workflow/status/DrewFerg11/split-flap-calibrator/ci-docker.yml?branch=main&label=Docker%20image&logo=docker&logoColor=white&labelColor=161616)](https://github.com/DrewFerg11/split-flap-calibrator/actions/workflows/ci-docker.yml)
 [![License: CC BY-NC-SA 4.0](https://img.shields.io/badge/license-CC%20BY--NC--SA%204.0-57606a?labelColor=161616)](LICENSE.md)
@@ -44,9 +45,7 @@ You need a webcam and [Docker Desktop](https://www.docker.com/products/docker-de
 1. **Start the calibrator:**
 
    ```bash
-   git clone https://github.com/DrewFerg11/split-flap-calibrator.git
-   cd split-flap-calibrator
-   docker compose up --build --detach
+   docker run --detach --name split-flap-calibrator --stop-timeout 60 --publish 127.0.0.1:8080:8080 --volume split-flap-calibrator:/data ghcr.io/drewferg11/split-flap-calibrator
    ```
 
 2. **Aim the camera.** Stand it on something solid, square to the display, with every module in view. Open

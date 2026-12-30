@@ -6,7 +6,9 @@ WORKDIR /src
 COPY pyproject.toml README.md LICENSE.md ./
 COPY LICENSES LICENSES
 COPY src src
-RUN pip install --no-cache-dir . && rm -rf /src/*
+# The version comes from the release tag. The image has no git history to read it from.
+ARG VERSION=0.0.0
+RUN SETUPTOOLS_SCM_PRETEND_VERSION=$VERSION pip install --no-cache-dir . && rm -rf /src/*
 
 # The flap list and the old settings
 RUN useradd --create-home sfcal && install -d -o sfcal /data
