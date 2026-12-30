@@ -129,9 +129,14 @@ measuring isn't, because the modules work differently:
 which a module's picture changes much more than otherwise is one in which a flap fell. That places each drop to within half a nudge,
 about 5 steps. The change is the spread of the difference between two pictures, so light that gets brighter all over doesn't count.
 
+**Letters slide.** Before the next flap falls, a letter moves down by about a tenth of its height. On a real display that changed the
+picture almost as much as I turning into J, the two most similar neighbors. So two pictures are compared at every small slide, and
+the best fit counts. That took the weakest fall of a module from about 1.5 times what nearly all other nudges change (95 of 100) to
+between 2.7 and 5.9 times. It has to be 2.
+
 **Which flap is which.** A drum has exactly one blank flap and its letters are always in the same order, so finding the blank one
-gives all of them. On pictures of a real display, the blank flap had less than a quarter of the contrast of the next emptiest one, on
-all 15 modules.
+gives all of them. Only the part of the picture that differs between the flaps is looked at, because the rest can be the frame. On a
+real display, the blank flap had less than half of the contrast of the next emptiest one, on all 15 modules.
 
 **Unclear means no result:** when not all flaps are seen falling, two fall together, no flap is clearly the blank one, a turn takes
 far too many or too few steps, or the firmware lost the magnet.

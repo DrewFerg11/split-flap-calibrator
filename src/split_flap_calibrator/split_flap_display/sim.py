@@ -11,6 +11,7 @@ from ..artwork import font
 from .board import LETTERS, Status
 
 WIDTH, HEIGHT = 80, 116  # pixels of a flap
+SLIDE = 12  # pixels a letter moves down before the next flap falls, as on a real display
 MAGNET, STEPS = 730, 2048  # what the firmware assumes until it is told otherwise
 
 
@@ -133,7 +134,7 @@ class SimDisplay:
         for number in self.drums:
             x, y, width, height = self.window(number)
             flap, part = self.shows(number)
-            slide = np.float32([[1, 0, 0], [0, 1, 3 * part]])
+            slide = np.float32([[1, 0, 0], [0, 1, SLIDE * (part - 0.5)]])
             ink = cv2.warpAffine(print_flap(self.letters[flap]), slide, (width, height))
             image[y : y + height, x : x + width] = 25 + 200 * ink
         image += self.pixels.uniform(-self.daylight, self.daylight)

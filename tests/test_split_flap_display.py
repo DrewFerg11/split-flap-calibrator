@@ -13,9 +13,9 @@ from split_flap_calibrator.offsets import BackupError
 from split_flap_calibrator.sim import SimBoard
 from split_flap_calibrator.split_flap_display.board import DisplayBoard
 from split_flap_calibrator.split_flap_display.calibrate import calibrate, read_backup, shows, undo
-from split_flap_calibrator.split_flap_display.drum import Unclear, find_blank, find_drops
+from split_flap_calibrator.split_flap_display.drum import Unclear, changed, find_blank, find_drops
 from split_flap_calibrator.split_flap_display.measure import measure
-from split_flap_calibrator.split_flap_display.sim import SimDisplay
+from split_flap_calibrator.split_flap_display.sim import SimDisplay, print_flap
 from split_flap_calibrator.web import is_split_flap_display
 
 REAL = json.loads((Path(__file__).parent / "data" / "split-flap-display-2026-12-22.json").read_text("utf-8"))["starts"]
@@ -106,6 +106,13 @@ def test_a_missing_drop_is_not_made_up():
     changes[falls[12]] = 1.1
     with pytest.raises(Unclear, match="only 36 of its 37"):
         find_drops(changes, places, 2048, 37)
+
+
+def test_a_letter_that_slid_a_little_is_the_same_letter():
+    """I and J are the most alike of all neighbors. On a real display the slide hid that J had fallen."""
+    i, j = 200 * print_flap("I"), 200 * print_flap("J")
+    slid = np.roll(i, 5, axis=0)
+    assert max(changed(i, slid), changed(i, slid + 30)) < changed(i, j) / 4
 
 
 def test_the_blank_flap_must_stand_out():
