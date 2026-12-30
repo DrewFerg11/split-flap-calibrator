@@ -161,7 +161,8 @@ module gets its old stops back.
 **On the web page** the server asks the address which display it is, and gives the page a finished verdict for each module. So the
 page itself is the same for both, apart from the flap list and two hints.
 
-Its `/settings` page also has the Wi-Fi password in its answer. Only the seven hardware settings that are needed are kept.
+Before v1.5.1, the display's `/settings` answer also had the Wi-Fi password in it. Only the seven hardware settings that are needed are
+kept.
 
 **Tested:** with simulated drums, some of them spaced as measured on a real display, and with the real firmware in its emulator (see
 [emulator.md](emulator.md)). On one real display it calibrated 15 modules with 37 flaps from scratch, twice. Drums with 48 flaps have only
