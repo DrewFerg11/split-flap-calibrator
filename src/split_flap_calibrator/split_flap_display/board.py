@@ -46,7 +46,8 @@ class DisplayBoard(Web):
         if magnets != [self.magnet + int(settings["displayOffset"]) + offset for row in rows for offset in row]:
             raise BoardError("restart the display: its hardware settings were changed since it started")
         self.rows = [len(row) for row in rows if row]
-        self.patience = 4 * timeout
+        # A run holds out for a minute of bad Wi-Fi: waiting is harmless, the modules stay where they are.
+        self.patience, self.tries = 4 * timeout, 12
 
     def close(self):
         pass

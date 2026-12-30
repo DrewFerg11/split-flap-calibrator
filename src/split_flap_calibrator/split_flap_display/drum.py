@@ -5,6 +5,7 @@ import numpy as np
 SAME = 0.45  # flaps: two changes closer together than this are one flap falling
 LONGEST = 1.7  # flaps between two drops; the widest on a real display was 1.4
 CLEAR = 2.0  # times stronger than everything else a falling flap has to show
+SLIDE = 0.06  # of the height: on a real display a letter slides down by 0.1 before the next flap falls, 0.05 each way
 EMPTY = 0.5  # the blank flap has at most this part of the contrast of the next emptiest one
 
 
@@ -47,14 +48,20 @@ def middles(starts, turn):
 
 
 def changed(before, after):
-    """How much the picture of one module changed. Brighter or darker light all over doesn't count."""
-    return float((after.astype(np.float32) - before).std())
+    """How much the picture of one module changed. A letter that slid up or down a little is still the same one, and
+    brighter or darker light all over doesn't count either."""
+    before, after = before.astype(np.float32), after.astype(np.float32)
+    height = len(before)
+    reach = round(SLIDE * height)
+    inner = before[reach : height - reach]
+    return min(float((after[top : top + len(inner)] - inner).std()) for top in range(2 * reach + 1))
 
 
-def contrast(picture):
-    """How much is printed on a flap. The edge is left out: it can show the frame."""
-    height, width = picture.shape
-    return float(picture[height // 10 : height - height // 10, width // 10 : width - width // 10].std())
+def contrasts(pictures):
+    """How much is printed on each flap. Only looks where the flaps differ: the rest can be the frame."""
+    pictures = np.asarray(pictures, np.float32)
+    differs = pictures.std(axis=0)
+    return [float(picture[differs > differs.max() / 2].std()) for picture in pictures]
 
 
 def find_blank(contrasts):
@@ -70,5 +77,5 @@ def read_drum(changes, places, pictures, turn, count):
     drops = find_drops(changes, between(*zip(*places, strict=True), turn), turn, count)
     taken = np.array([end for _, end in places], float)
     seen = [pictures[int(np.argmin(apart(taken, middle, turn)))] for middle in middles(drops, turn)]
-    blank = find_blank([contrast(p) for p in seen])
+    blank = find_blank(contrasts(seen))
     return np.roll(drops, -blank), seen[blank:] + seen[:blank]
