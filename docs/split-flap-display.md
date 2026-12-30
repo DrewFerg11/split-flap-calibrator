@@ -22,7 +22,7 @@ about 5 minutes, after which every letter was right. Not yet tried on a real dis
 
 ## In the browser
 
-Start it as in [the Docker guide](docker.md), and enter the address where you open the display's own page.
+Start it as in [the Docker guide](docker.md), and enter the same address that opens your display's own web page.
 
 ## On the command line
 

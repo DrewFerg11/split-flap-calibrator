@@ -28,7 +28,7 @@ Stand the camera on something solid, square to the display, with every module yo
 ## 3. Calibrate
 
 1. Open <http://localhost:8080>, click **Turn on the camera** and choose the right one.
-2. Enter the address where you open the display's own page, and click **Connect**.
+2. Enter the same address that opens your display's own web page, and click **Connect**.
 3. Choose the modules in view.
 4. Select **Calibrate** and click **Start**. Keep the page in front and the camera still until the report appears.
 
