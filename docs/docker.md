@@ -42,11 +42,14 @@ docker stop split-flap-calibrator
 docker start split-flap-calibrator
 ```
 
+Stopping it during a calibration takes up to a minute: settings that aren't proven yet are put back first.
+
 To update it, get the new image and remove the old container, then run the first command again:
 
 ```bash
 docker pull ghcr.io/drewferg11/split-flap-calibrator
-docker rm --force split-flap-calibrator
+docker stop split-flap-calibrator
+docker rm split-flap-calibrator
 ```
 
 Your flap list and the old settings are kept in the volume `split-flap-calibrator`, also when you stop or update it. The
