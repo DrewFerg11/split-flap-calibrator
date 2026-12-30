@@ -177,6 +177,16 @@ def test_a_lost_answer_does_not_move_twice(web):
     assert [body["action"] for method, _, body in stand_in.requests if method == "POST"] == ["home", "jog"]
 
 
+def test_a_run_holds_out_for_a_while_of_bad_wifi(web):
+    """A weak connection loses parts of the longest answer first, which is the one with all the stops."""
+    stand_in = web()
+    board = DisplayBoard(stand_in.url, pace=1000)
+    board.home()
+    stand_in.cut = 8
+    board.jog({1: 5})
+    assert board.modules()[0].position == 5 and stand_in.cut == 0
+
+
 def test_a_restart_is_noticed(web):
     stand_in = web()
     board = DisplayBoard(stand_in.url, pace=1000)

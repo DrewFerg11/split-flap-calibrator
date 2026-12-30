@@ -17,6 +17,7 @@ class Web:
             raise BoardError(f"{url} isn't the address of a display, such as http://192.168.1.20")
         self.host, self.timeout = (parts.hostname, parts.port or 80), timeout
         self.password = {"X-Admin-Password": password} if password else {}
+        self.tries = 3  # how often to ask the same question
         self.patience = timeout  # seconds to keep trying to connect: a wrong address shows soon, a run holds out longer
 
     def _connect(self):
@@ -34,11 +35,11 @@ class Web:
                     raise BoardError(f"the display can't be reached: {error or type(error).__name__}") from error
                 time.sleep(0.3)
 
-    def _call(self, method, path, body=None, tries=3):
+    def _call(self, method, path, body=None):
         """(status, answer). A question is asked again when it gets lost, a command is not: it may have arrived."""
         # The controller has no HTTPS, so the password goes out only where it is asked for: with commands.
         headers = {"Content-Type": "application/json"} | ({} if method == "GET" else self.password)
-        for left in reversed(range(tries if method == "GET" else 1)):
+        for left in reversed(range(self.tries if method == "GET" else 1)):
             connection = self._connect()
             try:
                 connection.request(method, path, None if body is None else json.dumps(body), headers)

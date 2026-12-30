@@ -11,6 +11,7 @@ from split_flap_calibrator.split_flap_display.sim import MAGNET, STEPS
 class FlapDisplay:
     def __init__(self, display, offset=0):
         self.display, self.requests, self.lose = display, [], 0
+        self.cut = 0  # answers to questions that break off half way
         self.completed = self.extra = 0  # finished commands, and moves the display made by itself
         self.offsets = [offset] * len(display.drums)
         half = len(self.offsets) // 2
@@ -46,6 +47,9 @@ class FlapDisplay:
             self.lose -= 1
             return  # done, but the answer gets lost
         data = b"" if reply is None else json.dumps(reply).encode()
+        if method == "GET" and self.cut:
+            self.cut -= 1
+            data = data[: len(data) // 2]
         request.send_response(status)
         request.send_header("Content-Length", str(len(data)))
         request.end_headers()
