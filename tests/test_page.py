@@ -147,6 +147,17 @@ def test_another_address_has_to_be_connected_first(visit):
         display.close()
 
 
+def test_without_a_flap_list_no_module_is_called_fine(visit):
+    board = SimBoard(0)
+    board.demo_drums = list
+    board.early |= {8: 1.0, 9: 0.4}  # module 8 stops in the middle of the wrong flap
+    page = visit(board)
+    report = run(page, "measure", [8, 9])
+    assert "All 2 modules were measured. No settings were saved. Choose the flap list" in report
+    assert "maybe not the right one" in report and "Calibrate it" in report and "fine" not in report.lower()
+    assert page.locator(".tile[data-result=change]").count() == 2
+
+
 def test_check_every_flap(visit):
     board = SimBoard(0)
     report = run(visit(board), "check", [8])

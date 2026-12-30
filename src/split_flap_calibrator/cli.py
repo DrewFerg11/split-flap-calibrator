@@ -72,7 +72,10 @@ def report_offsets(changes, left):
 
 
 def run(command, board, camera, addresses, drums, folder):
-    """Do what a command asks and print the result. Gives the exit code: 0 when every module is fine."""
+    """Do what a command asks and print the result. Gives the exit code.
+
+    calibrate: 0 when every module is fine. The others: 0 when every module could be measured, however far off it is.
+    """
     if command == "calibrate":
         modules, changes, left, _ = calibrate(board, camera, addresses, drums, folder)
         report_offsets(changes, left)
