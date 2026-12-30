@@ -28,9 +28,11 @@ from .web import is_split_flap_display
 LOCAL = ("localhost", "127.0.0.1", "[::1]")
 LARGEST = 32 * 1024 * 1024  # bytes in one request: a camera picture is about 1 MB
 PAGE = {
-    "/": ("index.html", "text/html; charset=utf-8"),
-    "/page.css": ("page.css", "text/css; charset=utf-8"),
-    "/page.js": ("page.js", "text/javascript; charset=utf-8"),
+    "/": ("page/index.html", "text/html; charset=utf-8"),
+    "/page.css": ("page/page.css", "text/css; charset=utf-8"),
+    "/page.js": ("page/page.js", "text/javascript; charset=utf-8"),
+    "/archivo.woff2": ("fonts/archivo-latin-wght-normal.woff2", "font/woff2"),
+    "/league-gothic.woff2": ("fonts/league-gothic-latin-400-normal.woff2", "font/woff2"),
 }
 SAFE = {
     "Content-Security-Policy": "default-src 'self'; img-src 'self' blob: data:; frame-ancestors 'none'",
@@ -222,7 +224,7 @@ class Handler(BaseHTTPRequestHandler):
     def get(self, url, _):
         if url.path in PAGE:
             name, kind = PAGE[url.path]
-            self.reply(200, (files(__package__) / "page" / name).read_bytes(), kind)
+            self.reply(200, (files(__package__) / name).read_bytes(), kind)
         elif url.path == "/api/state":
             seen = parse_qs(url.query).get("seen", [None])[0]
             version, state = self.service.runner.look(seen and int(seen))
