@@ -1,5 +1,6 @@
 import http.client
 import json
+import re
 import threading
 import time
 
@@ -296,6 +297,14 @@ def test_a_flap_list_is_kept_and_a_bad_one_changes_nothing(serve):
         assert status == 400 and "error" in answer
     assert len(service.drums()[0].flaps) == 52
     assert [f.name for f in service.folder.iterdir()] == ["flap-sets.json"]
+
+
+def test_everything_the_page_loads_is_served_here(serve):
+    page, _ = serve()
+    style = page.call("GET", "/page.css")[1].decode()
+    fonts = re.findall(r"url\((.+?)\)", style)
+    assert len(fonts) == 2
+    assert all(page.call("GET", f"/{name}")[1][:4] == b"wOF2" for name in fonts)
 
 
 def test_other_mistakes(serve):
