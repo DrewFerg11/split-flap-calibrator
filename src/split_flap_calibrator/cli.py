@@ -5,6 +5,7 @@ import os
 import signal
 import sys
 import tempfile
+from importlib.metadata import version
 from pathlib import Path
 
 import cv2
@@ -150,6 +151,7 @@ def add_real_board(real):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="sfcal", description=__doc__)
+    parser.add_argument("--version", action="version", version=f"sfcal {version('split_flap_calibrator')}")
     commands = parser.add_subparsers(dest="command", required=True)
     aim = commands.add_parser("look", help="save one picture, to aim the camera (doesn't touch the display)")
     add_camera(aim)

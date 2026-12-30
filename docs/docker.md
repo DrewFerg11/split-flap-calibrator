@@ -9,9 +9,13 @@ your network.
 ## 1. Start it
 
 ```bash
-git clone https://github.com/DrewFerg11/split-flap-calibrator.git
-cd split-flap-calibrator
-docker compose up --build --detach
+docker run --detach --name split-flap-calibrator --stop-timeout 60 --publish 127.0.0.1:8080:8080 --volume split-flap-calibrator:/data ghcr.io/drewferg11/split-flap-calibrator
+```
+
+No display yet? Try a simulated one, where nothing real moves. If the real one is running, stop it first:
+
+```bash
+docker run --rm --publish 127.0.0.1:8080:8080 ghcr.io/drewferg11/split-flap-calibrator --demo
 ```
 
 ## 2. Get ready
@@ -34,19 +38,29 @@ settings back.
 ## Stop or update it
 
 ```bash
-docker compose down                                     # stop it
-git pull && docker compose up --build --detach          # get the newest version
+docker stop split-flap-calibrator
+docker start split-flap-calibrator
 ```
 
-Your flap list and the old settings are kept in the volume `data`, also when you stop or update it.
+Stopping it during a calibration takes up to a minute: settings that aren't proven yet are put back first.
+
+To update it, get the new image and remove the old container, then run the first command again:
+
+```bash
+docker pull ghcr.io/drewferg11/split-flap-calibrator
+docker stop split-flap-calibrator
+docker rm split-flap-calibrator
+```
+
+Your flap list and the old settings are kept in the volume `split-flap-calibrator`, also when you stop or update it. The
+[releases page](https://github.com/DrewFerg11/split-flap-calibrator/releases) lists what changed.
+
+**To run the newest code instead,** clone this repository and start it there with `docker compose up --build --detach`. That one keeps
+its settings in a volume of its own.
 
 ## On a home server
 
 Browsers only allow the camera at `localhost` or over HTTPS. The page has no login, so it listens on this computer only.
 
 To run it on another computer, put it behind an HTTPS proxy that passes the page's name on unchanged, only on a network you trust. Tell
-the calibrator that name in `compose.yaml`, below `build: .`:
-
-```yaml
-    command: [--name, calibrator.example]
-```
+the calibrator that name by adding it to the end of the `docker run` command, such as `--name calibrator.example`.

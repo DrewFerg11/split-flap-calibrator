@@ -37,8 +37,14 @@ def board():
         except BoardError as error:  # it homes every module first
             assert "still starting" in str(error) and time.monotonic() < end, error
             time.sleep(0.5)
-    time.sleep(10 / PACE)  # then it shows a word
-    return DisplayBoard(URL, may_save=True, pace=PACE)
+    moves, since = None, time.monotonic()  # then it shows a word, which takes longer on a slow computer
+    while time.monotonic() - since < max(2, 10 / PACE):
+        assert time.monotonic() < end, "the display never came to rest"
+        time.sleep(0.1)
+        board = DisplayBoard(URL, may_save=True, pace=PACE)
+        if board.last["busy"] or board.last["moves"] != moves:
+            moves, since = board.last["moves"], time.monotonic()
+    return board
 
 
 def test_every_flap_is_found(board, camera):

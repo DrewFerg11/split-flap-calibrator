@@ -37,6 +37,13 @@ def test_look_saves_one_picture_and_leaves_the_display_alone(tmp_path, capsys, m
     assert cv2.imdecode(np.frombuffer(file.read_bytes(), np.uint8), cv2.IMREAD_COLOR).shape == (90, 160, 3)
 
 
+def test_it_knows_its_version(capsys):
+    with pytest.raises(SystemExit) as end:
+        main(["--version"])
+    assert end.value.code == 0
+    assert re.fullmatch(r"sfcal \d+\.\d+.*\n", capsys.readouterr().out)
+
+
 def test_look_without_a_camera_or_a_folder(tmp_path, capsys, monkeypatch):
     monkeypatch.setattr(camera, "Camera", StillCamera)
     assert main(["look", "--camera", "7", "--save", str(tmp_path / "look.jpg")]) == 1
