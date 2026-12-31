@@ -111,6 +111,7 @@ def test_a_split_flap_display(visit):
     assert not page.is_visible("#flaps")
     assert "All 2 modules are fine" in report and report.count("every letter is right") == 2
     assert "send the display a text" in report and "flap list" not in report
+    assert page.inner_text("#off") == "Was off by up to" and report.count("Adjusted") == 2
     page.click("#undo")
     message(page, "Module 1: old stops back")
     assert display.calibration(1)["flaps"] == []

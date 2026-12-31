@@ -253,6 +253,7 @@ const flaps = (value) => (value === null ? "" : `${value > 0 ? "+" : value < 0 ?
 function showReport(result) {
   last = result;
   let fine = 0, measured = 0;
+  $("off").textContent = result.off ?? "Stops early by";
   $("rows").replaceChildren(...result.modules.map((m) => {
     const [kind, text] = verdict(m), row = document.createElement("tr");
     fine += kind === "good";
@@ -260,7 +261,7 @@ function showReport(result) {
     row.dataset.result = kind;
     const tile = document.querySelector(`.tile[data-address="${m.address}"]`);
     if (tile) tile.dataset.result = kind;
-    for (const [value, name] of [[m.address, ""], [flaps(m.early), "number"], [text, "result"]]) {
+    for (const [value, name] of [[m.address, ""], [m.off ?? flaps(m.early), "number"], [text, "result"]]) {
       const cell = row.insertCell();
       cell.textContent = value;
       cell.className = name;

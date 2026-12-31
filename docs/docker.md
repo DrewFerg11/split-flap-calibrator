@@ -32,8 +32,12 @@ Stand the camera on something solid, square to the display, with every module yo
 3. Choose the modules in view.
 4. Select **Calibrate** and click **Start**. Keep the page in front and the camera still until the report appears.
 
-**Measure** and **Check every flap** save nothing, if you only want to see how things are. **Undo the last calibration** puts the old
-settings back.
+**Calibrate** is the only one you need. It measures, saves new settings and proves them with pictures. The other two change nothing:
+
+- **Measure** shows if the display needs calibrating.
+- **Check every flap** measures too, and then also looks at every flap.
+
+The report shows how far off each module was, and what was changed. **Undo the last calibration** puts the old settings back.
 
 ## Stop or update it
 

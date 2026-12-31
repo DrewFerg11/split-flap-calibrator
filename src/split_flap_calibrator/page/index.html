@@ -61,9 +61,9 @@
 
     <div id="actions" hidden>
       <div class="choices" role="radiogroup" aria-label="What to do">
-        <label><input type="radio" name="command" value="measure"> <b>Measure</b> <span>How far each module stops from the middle. Saves nothing.</span></label>
-        <label><input type="radio" name="command" value="check"> <b>Check every flap</b> <span>Measure, then look at all the flaps. Saves nothing.</span></label>
-        <label><input type="radio" name="command" value="calibrate" checked> <b>Calibrate</b> <span>Measure, save new settings, prove them. Can be undone.</span></label>
+        <label><input type="radio" name="command" value="calibrate" checked> <b>Calibrate</b> <span>Fix where every module stops. Start here. Can be undone.</span></label>
+        <label><input type="radio" name="command" value="measure"> <b>Measure</b> <span>See if it needs calibrating. Changes nothing.</span></label>
+        <label><input type="radio" name="command" value="check"> <b>Check every flap</b> <span>Measure, then also look at every flap. Changes nothing.</span></label>
       </div>
       <p class="hint" data-display="split-flap" hidden>Turn on <b>Pause updates</b> on the controller first, so its app doesn't move the flaps.</p>
       <p class="hint" data-display="Split-Flap-Display" hidden>Let the display show a fixed text first, not a clock, a date or several words.</p>
@@ -81,7 +81,7 @@
     <h2 id="report-title">Report</h2>
     <p id="verdict"></p>
     <div class="scroll"><table>
-      <thead><tr><th>Module</th><th class="number">Stops early by</th><th>Result</th><th>Flaps</th></tr></thead>
+      <thead><tr><th>Module</th><th class="number" id="off">Stops early by</th><th>Result</th><th>Flaps</th></tr></thead>
       <tbody id="rows"></tbody>
     </table></div>
   </section>
