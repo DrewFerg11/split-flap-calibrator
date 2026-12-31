@@ -105,7 +105,12 @@ def test_a_split_flap_display_from_the_page(serve):
 
     page.start("calibrate", [1])
     (module,) = page.follow()["result"]["modules"]
-    assert module["verdict"] == ["good", "New stops saved, and every letter is right"]
+    assert module["verdict"] == ["good", "Adjusted, and every letter is right"]
+    page.start("calibrate", [1])
+    result = page.follow()["result"]
+    (module,) = result["modules"]
+    assert module["verdict"] == ["good", "Already right, so not changed"] and result["backup"] is None
+    assert result["off"] == "Was off by up to" and float(module["off"].split()[0]) < 0.15
     x, y, width, height = display.window(1)
     left, top, wide, high = module["box"]
     assert x - 8 <= left and y - 8 <= top and left + wide <= x + width + 8 and top + high <= y + height + 8

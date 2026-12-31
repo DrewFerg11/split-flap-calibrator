@@ -27,12 +27,15 @@ def work(command, board, camera, numbers, folder, say):
     rows = []
     for m in modules:
         row = {"address": m.number, "box": m.box, "problem": m.problem, "early": None, "checked": 0, "faults": []}
+        row["off"] = ""
         if not m.problem:
             row["early"] = float(np.median(m.early))
+            row["off"] = f"{np.abs(m.early).max():.2f} flap"  # one letter that is off is enough to need new stops
             row["checked"] = len(board.letters) if m.number in seen or m.number in changed else 0
         row["verdict"] = verdict(m, board.letters, seen.get(m.number), changed.get(m.number), left.get(m.number))
         rows.append(row)
     result = {"command": command, "flaps_known": True, "note": MIXED_UP, "modules": rows}
+    result["off"] = "Was off by up to" if command == "calibrate" else "Off by up to"
     return result | ({"backup": file and file.name} if command == "calibrate" else {})
 
 
@@ -42,10 +45,10 @@ def verdict(module, letters, seen, change, left):
         return "bad", capital(module.problem)
     if change:
         if change.result == SAVED:
-            return "good", "New stops saved, and every letter is right"
+            return "good", "Adjusted, and every letter is right"
         return "bad", capital(change.result) + (f" (wrong: {names(change.wrong)})" if change.wrong else "")
     if left:
-        return "good" if left == IN_THE_MIDDLE else "bad", capital(left)
+        return ("good", "Already right, so not changed") if left == IN_THE_MIDDLE else ("bad", capital(left))
     wrong = [letters[i] for i in module.wrong] if seen is None else seen
     if wrong:
         return "change", f"{len(wrong)} of {len(letters)} letters wrong: {names(wrong)}. Calibrate it"
