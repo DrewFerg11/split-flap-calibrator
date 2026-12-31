@@ -86,18 +86,21 @@ def crop(picture, box):
     return soft_gray(picture[y : y + height, x : x + width])
 
 
-def watch_turn(board, camera, modules, say=silent):
-    """One turn in small nudges, all modules together, with a picture after each. Starts at the magnets."""
+def watch_turn(board, camera, modules, say=silent, again=""):
+    """One turn in small nudges, all modules together, with a picture after each. Starts at the magnets.
+
+    Gives the modules whose pictures were unclear. Another turn may show them better.
+    """
     count = len(modules[0].status.stops)
     nudge = max(round(modules[0].status.steps / count / NUDGES), 1)
     seen = {m.number: ([], [], []) for m in modules}  # changes, (from, to), pictures
     at, turning = {m.number: 0 for m in modules}, {m.number: m for m in modules}
-    first = camera.picture()
+    first, unclear = camera.picture(), []
     before = {m.number: crop(first, m.box) for m in modules}
     for done in range(round(1.2 * count * NUDGES)):
         if not turning:
             break
-        say(f"Watching the flaps fall: {min(99, round(100 * done / count / NUDGES))}%")
+        say(f"Watching the flaps fall{again}: {min(99, round(100 * done / count / NUDGES))}%")
         board.jog(dict.fromkeys(turning, nudge))
         after = camera.picture()
         for status in board.modules():
@@ -122,6 +125,15 @@ def watch_turn(board, camera, modules, say=silent):
                 module.starts, module.photos = read_drum(*seen[module.number], module.turn, count)
             except Unclear as why:
                 module.problem = str(why)
+                unclear.append(module)
+    return unclear
+
+
+def check_magnets(board, modules):
+    lost = {status.number: status.lost for status in board.modules()}
+    for module in modules:
+        if lost[module.number] > module.status.lost and not module.problem:
+            module.problem = "its magnet wasn't where it should be: something may be stuck or slipping"
 
 
 def measure(board, camera, numbers, say=silent):
@@ -143,9 +155,13 @@ def measure(board, camera, numbers, say=silent):
     if usable():
         say("Homing")
         board.home()  # so that every module starts its turn at its magnet
-        watch_turn(board, camera, usable(), say)
-    for status in board.modules():
-        for module in modules:
-            if module.number == status.number and status.lost > module.status.lost and not module.problem:
-                module.problem = "its magnet wasn't where it should be: something may be stuck or slipping"
+        unclear = watch_turn(board, camera, usable(), say)
+        for module in unclear:
+            module.problem = None
+        check_magnets(board, modules)
+        if again := [m for m in unclear if not m.problem]:  # a light or a person may have been in the way
+            say("Homing")
+            board.home()
+            watch_turn(board, camera, again, say, " again")
+    check_magnets(board, modules)
     return modules

@@ -145,6 +145,10 @@ real display, the blank flap had less than half of the contrast of the next empt
 **Unclear means no result:** when not all flaps are seen falling, two fall together, no flap is clearly the blank one, a turn takes
 far too many or too few steps, or the firmware lost the magnet.
 
+**A second turn.** The first three can also come from a light that changed or a person who walked by. On a real display, two modules
+were unclear in one run and clear in the next. So the modules with unclear pictures get one more turn, with the same limits. One that is
+unclear twice gets no result.
+
 **A display that moves by itself** would spoil the measurement, for example when it shows a clock. The firmware counts its moves, so
 that is noticed and the run stops.
 

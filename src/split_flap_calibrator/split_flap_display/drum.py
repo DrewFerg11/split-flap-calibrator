@@ -7,6 +7,7 @@ LONGEST = 1.7  # flaps between two drops; the widest on a real display was 1.4
 CLEAR = 2.0  # times stronger than everything else a falling flap has to show
 SLIDE = 0.06  # of the height: on a real display a letter slides down by 0.1 before the next flap falls, 0.05 each way
 EMPTY = 0.5  # the blank flap has at most this part of the contrast of the next emptiest one
+LOOK = "does a flap stick, or did the light change?"
 
 
 class Unclear(ValueError):
@@ -35,10 +36,10 @@ def find_drops(changes, places, turn, count):
     limit = CLEAR * np.percentile(changes[others], 95) if others else 0
     clear = sum(changes[i] > limit for i in drops)
     if clear < count:
-        raise Unclear(f"saw only {clear} of its {count} flaps fall clearly")
+        raise Unclear(f"saw only {clear} of its {count} flaps fall clearly: {LOOK}")
     found = np.sort(places[drops])
     if np.diff(found, append=found[0] + turn).max() > LONGEST * flap:
-        raise Unclear("some of its flaps fell together, or not at all")
+        raise Unclear(f"some of its flaps fell together, or not at all: {LOOK}")
     return found
 
 
@@ -68,7 +69,7 @@ def find_blank(contrasts):
     """Which flap is the blank one. A drum has exactly one, and the order is fixed, so that gives all the others."""
     first, second = np.argsort(contrasts)[:2]
     if contrasts[first] > EMPTY * contrasts[second]:
-        raise Unclear("can't tell which of its flaps is the blank one")
+        raise Unclear("can't tell which of its flaps is the blank one: is there a reflection on it?")
     return int(first)
 
 
