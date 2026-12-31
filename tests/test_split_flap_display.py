@@ -120,7 +120,7 @@ def test_something_else_that_moves_is_not_taken_for_a_module(times, count):
         assert second.problem.startswith("something else changed in the picture")
 
 
-@pytest.mark.parametrize("disturbed", ["one turn", "both turns"])
+@pytest.mark.parametrize("disturbed", ["one turn", "both turns", "one turn, and its magnet is lost"])
 def test_a_module_that_was_unclear_gets_a_second_turn(disturbed):
     display, doing = SimDisplay(columns=2), []
     picture, jog, moved = display.picture, display.jog, []
@@ -128,20 +128,25 @@ def test_a_module_that_was_unclear_gets_a_second_turn(disturbed):
     def flickering():
         """A light on module 2, on and off."""
         image = picture()
-        if doing and doing[-1].startswith("Watching the flaps fall" + ":" * (disturbed == "one turn")):
+        if doing and doing[-1].startswith("Watching the flaps fall" + ":" * (disturbed != "both turns")):
             x, y, width, height = display.window(2)
             image[y : y + height // 2, x : x + width] |= 255 * (len(moved) // 3 % 2)
         return image
 
     def jogging(steps):
         moved.append(set(steps))
+        if "magnet" in disturbed and len(moved) == 50:
+            display.drums[2].lost += 1
         jog(steps)
 
     display.picture, display.jog = flickering, jogging
     first, second, third = measure(display, display, [1, 2, 3], doing.append)
     assert first.problem is None and third.problem is None
-    assert any(text.startswith("Watching the flaps fall again:") for text in doing)
-    assert moved[-1] == {2}  # the others don't have to turn again
+    again = any(text.startswith("Watching the flaps fall again:") for text in doing)
+    if "magnet" in disturbed:
+        assert not again and second.problem.startswith("its magnet wasn't where it should be")
+        return
+    assert again and moved[-1] == {2}  # the others don't have to turn again
     if disturbed == "one turn":
         assert second.problem is None and away(second, display.drums[2].starts) <= NUDGE / 2 + 0.5
     else:

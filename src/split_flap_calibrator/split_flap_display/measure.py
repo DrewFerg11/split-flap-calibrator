@@ -129,6 +129,13 @@ def watch_turn(board, camera, modules, say=silent, again=""):
     return unclear
 
 
+def check_magnets(board, modules):
+    lost = {status.number: status.lost for status in board.modules()}
+    for module in modules:
+        if lost[module.number] > module.status.lost and not module.problem:
+            module.problem = "its magnet wasn't where it should be: something may be stuck or slipping"
+
+
 def measure(board, camera, numbers, say=silent):
     known = {status.number: status for status in board.modules()}
     if unknown := [n for n in numbers if n not in known]:
@@ -148,14 +155,13 @@ def measure(board, camera, numbers, say=silent):
     if usable():
         say("Homing")
         board.home()  # so that every module starts its turn at its magnet
-        if unclear := watch_turn(board, camera, usable(), say):  # a light or a person may have been in the way
+        unclear = watch_turn(board, camera, usable(), say)
+        for module in unclear:
+            module.problem = None
+        check_magnets(board, modules)
+        if again := [m for m in unclear if not m.problem]:  # a light or a person may have been in the way
             say("Homing")
             board.home()
-            for module in unclear:
-                module.problem = None
-            watch_turn(board, camera, unclear, say, " again")
-    for status in board.modules():
-        for module in modules:
-            if module.number == status.number and status.lost > module.status.lost and not module.problem:
-                module.problem = "its magnet wasn't where it should be: something may be stuck or slipping"
+            watch_turn(board, camera, again, say, " again")
+    check_magnets(board, modules)
     return modules
