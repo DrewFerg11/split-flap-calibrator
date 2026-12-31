@@ -65,9 +65,11 @@ def calibrate(page, picture):
     page.click("#start")
     page.evaluate("cursor.hidden = true")
     page.wait_for_selector("#stop:not([hidden])")
-    while page.is_hidden("#report"):
+    while page.is_visible("#stop"):  # until the run ends, also when it fails
         picture(page.inner_text("#doing").split(":")[0].split(" ")[0], 110)
         page.wait_for_timeout(60)
+    if page.is_hidden("#report"):
+        raise SystemExit(f"The run failed: {page.inner_text('#message')}")
     picture("done", 1200)
     far = page.evaluate("report.getBoundingClientRect().top - 12")
     for step in range(1, 9):
