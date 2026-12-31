@@ -37,7 +37,21 @@ Stand the camera on something solid, square to the display, with every module yo
 - **Measure** shows if the display needs calibrating.
 - **Check every flap** measures too, and then also looks at every flap.
 
-The report shows how far off each module was, and what was changed. **Undo the last calibration** puts the old settings back.
+![The page when it is ready to start: the camera picture on the left, the modules and Calibrate on the right](images/ready.webp)
+
+It turns every module once and watches the flaps fall. Then it saves new settings and proves them. For 16 modules that takes about 5
+minutes.
+
+![The page during a run, with the progress below the Start button](images/watching.webp)
+
+## 4. Read the report
+
+It shows how far off each module was, and what was changed. If a module couldn't be read, it says what to look for, and the module keeps
+its old settings. **Undo the last calibration** puts the old settings back.
+
+![The report: all 16 modules are fine, with a line for each](images/report.webp)
+
+The pictures show a simulated Split-Flap-Display. With split-flap, some of the texts are different.
 
 ## Stop or update it
 

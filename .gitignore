@@ -13,6 +13,11 @@ runs/
 backup/
 *.jpg
 *.png
+*.webp
+*.gif
+*.mp4
+# Only pictures without a room in them
+!docs/images/*.webp
 
 # Local notes
 CLAUDE.local.md

@@ -14,7 +14,9 @@
 [![Works with split-flap](https://img.shields.io/badge/works%20with-split--flap-3f7d5e?labelColor=161616)](docs/split-flap.md)
 [![Works with Split-Flap-Display, firmware v1.5.0 or newer](https://img.shields.io/badge/works%20with-Split--Flap--Display%20v1.5.0%2B-3f68a3?labelColor=161616)](docs/split-flap-display.md)
 
-<!-- The demo goes here -->
+<img src="docs/images/calibrate.webp" width="850" alt="The web page: turn on the camera, connect to the display, press Start, and the report says that all 16 modules are fine">
+
+<sub>The web page with a simulated display. The waiting is cut short: a real calibration takes about 5 minutes.</sub>
 
 </div>
 
@@ -22,7 +24,7 @@ No two split-flap modules are built exactly alike, so a new one often stops a li
 The calibrator turns each module, watches its flaps fall, and saves the settings that put every stop in the middle of its flap.
 
 - **Any webcam:** in your browser, from the command line, or with an AI agent
-- **All modules at once:** 15 modules took about 5 minutes on a real display
+- **All modules at once:** 16 modules took about 5 minutes on a real display
 - **Checks its own work:** it looks at the flaps again after saving, and puts back what didn't work
 - **Safe to try:** measuring saves nothing, and a calibration can be undone
 - **No AI needed, no cloud:** it compares pictures on your own computer
@@ -58,7 +60,7 @@ The project is in early development.
 |---|---|---|
 | Simulated display | Works | Works |
 | Real firmware in an emulator | Works | Works |
-| Real display | An earlier version of the method was tested on nine modules | Calibrated 15 modules with 37 flaps, in Docker. Not tried with 48 flaps |
+| Real display | An earlier version of the method was tested on nine modules | Calibrated 16 modules with 37 flaps, in Docker. Not tried with 48 flaps |
 
 ## Learn more
 

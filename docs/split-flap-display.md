@@ -8,8 +8,10 @@ firmware can store a stop for every letter. This tool finds them by turning ever
 fall. It needs no flap list: the letters are always in the same order, so the one blank flap tells which is which. Modules it couldn't
 read get a second turn, which adds up to about 3 minutes.
 
-**Used on one real display so far,** through the web page, with and without Docker: 15 modules with 37 flaps, calibrated from scratch in
-about 5 minutes, after which every letter was right. Not yet tried on a real display: drums with 48 flaps, and the command line.
+**Used on two real displays so far,** through the web page, with and without Docker, and firmware v1.5.0 and v1.5.1. On one with 16
+modules and 37 flaps, every letter was right afterwards. It takes about 5 minutes. On one with a single row, five of eight modules were
+calibrated. The other three couldn't be read, and it isn't known why. Not yet tried on a real display: drums with 48 flaps, and the
+command line.
 
 ## Before you start
 
