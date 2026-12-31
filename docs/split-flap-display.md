@@ -5,7 +5,8 @@ an encoder in each module, see [split-flap.md](split-flap.md).
 
 The flaps of a printed drum aren't evenly spaced, so one offset for a module can leave some letters right and others wrong. The
 firmware can store a stop for every letter. This tool finds them by turning every drum once in small steps and watching each flap
-fall. It needs no flap list: the letters are always in the same order, so the one blank flap tells which is which.
+fall. It needs no flap list: the letters are always in the same order, so the one blank flap tells which is which. Modules it couldn't
+read get a second turn, which adds up to about 3 minutes.
 
 **Used on one real display so far,** through the web page, with and without Docker: 15 modules with 37 flaps, calibrated from scratch in
 about 5 minutes, after which every letter was right. Not yet tried on a real display: drums with 48 flaps, and the command line.
@@ -17,6 +18,8 @@ about 5 minutes, after which every letter was right. Not yet tried on a real dis
 - **Let the display show a fixed text,** not a clock, a date or several words. If it moves by itself during a run, the run stops.
 - **Keep the picture still.** People walking by, lights, or another display that changes can be taken for a module. In the browser, also
   keep the page uncovered: behind another window it takes pictures much more slowly.
+- **Avoid shine on the flaps.** A reflection can look like print, so the calibrator can't find the blank flap. Move the display or a
+  lamp until it is gone.
 - **Give it good Wi-Fi.** A run waits up to about a minute for an answer, then stops.
 - **After changing its hardware settings,** such as the magnet position or the number of letters, restart the display first.
 

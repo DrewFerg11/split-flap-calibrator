@@ -92,7 +92,7 @@ def test_modules_without_a_clear_answer_get_a_problem_and_the_others_a_result():
     assert problems[1] == "not found in the picture"
     assert "fall clearly" in problems[2] or "fell together" in problems[2]
     assert problems[3] == "a turn took 1900 steps instead of about 2048"
-    assert problems[4] == "can't tell which of its flaps is the blank one"
+    assert problems[4].startswith("can't tell which of its flaps is the blank one")
     assert problems[5].startswith("its magnet wasn't where it should be")
     assert problems[6:] == [None, None]
 
@@ -118,6 +118,34 @@ def test_something_else_that_moves_is_not_taken_for_a_module(times, count):
         assert second.problem is None and away(second, display.drums[2].starts) <= NUDGE / 2 + 0.5
     else:
         assert second.problem.startswith("something else changed in the picture")
+
+
+@pytest.mark.parametrize("disturbed", ["one turn", "both turns"])
+def test_a_module_that_was_unclear_gets_a_second_turn(disturbed):
+    display, doing = SimDisplay(columns=2), []
+    picture, jog, moved = display.picture, display.jog, []
+
+    def flickering():
+        """A light on module 2, on and off."""
+        image = picture()
+        if doing and doing[-1].startswith("Watching the flaps fall" + ":" * (disturbed == "one turn")):
+            x, y, width, height = display.window(2)
+            image[y : y + height // 2, x : x + width] |= 255 * (len(moved) // 3 % 2)
+        return image
+
+    def jogging(steps):
+        moved.append(set(steps))
+        jog(steps)
+
+    display.picture, display.jog = flickering, jogging
+    first, second, third = measure(display, display, [1, 2, 3], doing.append)
+    assert first.problem is None and third.problem is None
+    assert any(text.startswith("Watching the flaps fall again:") for text in doing)
+    assert moved[-1] == {2}  # the others don't have to turn again
+    if disturbed == "one turn":
+        assert second.problem is None and away(second, display.drums[2].starts) <= NUDGE / 2 + 0.5
+    else:
+        assert "did the light change?" in second.problem and second.starts is None
 
 
 def test_a_missing_drop_is_not_made_up():
