@@ -268,7 +268,7 @@ function showReport(result) {
     }
     const list = document.createElement("ul"), unknown = m.faults.filter((f) => f.kind === "unknown");
     const lines = m.faults.filter((f) => f.kind === "fault")
-      .map((f) => `Flap ${f.flap} (${f.name})${f.half === "both" ? "" : `, ${f.half} half`}: ${f.problem}`);
+      .map((f) => `Flap ${f.flap}${f.name === undefined ? "" : ` (${f.name})`}${f.half === "both" ? "" : `, ${f.half} half`}: ${f.problem}`);
     if (unknown.length) lines.push(`No artwork to compare with: ${[...new Set(unknown.map((f) => f.flap))].join(", ")}`);
     list.replaceChildren(...lines.map((line) => Object.assign(document.createElement("li"), { textContent: line })));
     const cell = row.insertCell();

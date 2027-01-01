@@ -9,6 +9,7 @@ from PIL import Image, ImageDraw
 
 from ..artwork import font
 from .board import LETTERS, Status
+from .letters import default_flaps
 
 WIDTH, HEIGHT = 80, 116  # pixels of a flap
 SLIDE = 12  # pixels a letter moves down before the next flap falls, as on a real display
@@ -16,7 +17,15 @@ MAGNET, STEPS = 730, 2048  # what the firmware assumes until it is told otherwis
 
 
 @lru_cache
-def print_flap(letter):
+def print_flap(letter, default=True):
+    """One letter, 0 to 1: as on the default flaps if they have it, else in another font."""
+    if default and letter in LETTERS[37]:
+        flap = default_flaps(LETTERS[37])[0].flaps[LETTERS[37].index(letter)]
+        ink = next(iter(flap.prints.values()))
+        high = 2 * round(WIDTH * ink.shape[0] / ink.shape[1] / 2)
+        edge = (HEIGHT - high) // 2
+        ink = cv2.resize(ink, (WIDTH, high), interpolation=cv2.INTER_AREA)
+        return np.pad(ink, ((edge, edge), (0, 0))).astype(np.float32) / 255
     face, _, middle = font()
     big = Image.new("L", (WIDTH * 5, HEIGHT * 5))
     ImageDraw.Draw(big).text((WIDTH * 2.5, HEIGHT * 2.5 - middle), letter, 255, face, anchor="ma")
@@ -28,6 +37,7 @@ class Drum:
 
     def __init__(self, rng, letters, worst, uneven):
         self.letters = letters
+        self.printed = list(range(len(letters)))  # the flap in each place: change it to put in a wrong one
         self.turn = rng.choice((STEPS, STEPS, STEPS - 10))  # not every motor of this kind has the same gears
         self.flap = self.turn / len(letters)
         # Without calibration the firmware puts the middle of the first flap here.
@@ -80,12 +90,12 @@ class Drum:
 
 
 class SimDisplay:
-    def __init__(self, seed=0, flaps=37, columns=8, worst=1.4, uneven=0.2, noise=4, daylight=8):
+    def __init__(self, seed=0, flaps=37, columns=8, worst=1.4, uneven=0.2, noise=4, daylight=8, default=True):
         rng = random.Random(seed)
         self.letters, self.columns, self.noise, self.daylight = LETTERS[flaps], columns, noise, daylight
         self.pixels = np.random.default_rng(seed)
         self.drums = {n: Drum(rng, self.letters, worst, uneven) for n in range(1, 2 * columns + 1)}
-        self.moves = 0
+        self.moves, self.default = 0, default  # default: with the default letters
 
     def modules(self):
         return [
@@ -129,13 +139,20 @@ class SimDisplay:
         """The flap a module has up, and how far it is on its way to the next one, 0 to 1."""
         return self.drums[number].shows()
 
+    def ink(self, number, place):
+        """What the flaps at a place of a drum show: a top half, and the bottom half on the back of the one before."""
+        printed, split = self.drums[number].printed, HEIGHT // 2
+        top = print_flap(self.letters[printed[place]], self.default)
+        bottom = print_flap(self.letters[(printed[place - 1] + 1) % len(printed)], self.default)
+        return np.vstack([top[:split], bottom[split:]])
+
     def picture(self):
         image = np.full((2 * (HEIGHT + 90) + 10, self.columns * (WIDTH + 24) + 70), 45, np.float32)
         for number in self.drums:
             x, y, width, height = self.window(number)
             flap, part = self.shows(number)
             slide = np.float32([[1, 0, 0], [0, 1, SLIDE * (part - 0.5)]])
-            ink = cv2.warpAffine(print_flap(self.letters[flap]), slide, (width, height))
+            ink = cv2.warpAffine(self.ink(number, flap), slide, (width, height))
             image[y : y + height, x : x + width] = 25 + 200 * ink
         image += self.pixels.uniform(-self.daylight, self.daylight)
         noisy = image[..., None] + self.pixels.normal(0, self.noise, (*image.shape, 3))

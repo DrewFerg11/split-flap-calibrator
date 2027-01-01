@@ -8,9 +8,11 @@ from ..analysis import locate, soft_gray
 from ..board import BoardError
 from ..measure import silent
 from .board import Status
-from .drum import Unclear, changed, middles, read_drum
+from .drum import Unclear, changed, contrasts, find_blank, middles, read_drum
+from .letters import find_faults, recognize
 
 NUDGES = 6  # for each flap: more place it more finely, but take longer
+AROUND = 0.15  # of the box: this much more on every side is kept for recognizing the letters
 TOO_BIG = 2  # times the usual size: more than one module changed. On a real display the largest was 1.2 times the usual
 
 
@@ -22,6 +24,9 @@ class Module:
     starts: np.ndarray | None = None  # where each letter starts to show, steps after the magnet
     turn: int = 0  # steps in a real turn of this motor
     photos: list = field(default_factory=list)  # each letter as it looked half way between two drops
+    recognized: bool = False  # these are the default flaps, so each one was checked
+    faults: list = field(default_factory=list)  # printed flaps that aren't right
+    unchecked: list = field(default_factory=list)  # letters that the default flaps don't have
     problem: str | None = None
 
     @property
@@ -86,6 +91,39 @@ def crop(picture, box):
     return soft_gray(picture[y : y + height, x : x + width])
 
 
+def widen(box):
+    """The box with some more around it, and where the box itself is in there."""
+    x, y, width, height = box
+    beside, above = round(AROUND * width), round(AROUND * height)
+    left, top = max(0, x - beside), max(0, y - above)
+    return (left, top, x + width + beside - left, y + height + above - top), (x - left, y - top, width, height)
+
+
+def read_letters(module, seen, letters):
+    """Take the drum apart into its letters, and check every flap if they are the default ones.
+
+    seen: the changes, places and pictures of a turn, with pictures of the widened box.
+    """
+    place, (_, inner) = None, widen(module.box)
+
+    def inside(picture):
+        x, y, width, height = inner
+        return picture[y : y + height, x : x + width]
+
+    def first(pictures):
+        nonlocal place
+        place = recognize(pictures, letters, inner)
+        if place:  # all the letters together say it better than the blank one alone, which can have a reflection
+            return -place.ahead % len(letters)
+        return find_blank(contrasts([inside(picture) for picture in pictures]))
+
+    module.starts, pictures = read_drum(*seen, module.turn, len(letters), first)
+    module.photos = [inside(picture) for picture in pictures]
+    if place:
+        module.recognized, module.faults = True, find_faults(pictures, place)
+        module.unchecked = [flap.label for flap in place.drum.flaps if not flap.prints]
+
+
 def watch_turn(board, camera, modules, say=silent, again=""):
     """One turn in small nudges, all modules together, with a picture after each. Starts at the magnets.
 
@@ -106,10 +144,11 @@ def watch_turn(board, camera, modules, say=silent, again=""):
         for status in board.modules():
             if module := turning.get(status.number):
                 changes, places, pictures = seen[module.number]
-                pictures.append(crop(after, module.box))
-                changes.append(changed(before[module.number], pictures[-1]))
+                now = crop(after, module.box)
+                pictures.append(crop(after, widen(module.box)[0]))
+                changes.append(changed(before[module.number], now))
                 places.append((at[module.number], status.position))
-                before[module.number] = pictures[-1]
+                before[module.number] = now
                 if status.position < at[module.number]:  # past the magnet: that was the whole turn
                     module.turn = status.turn
                     del turning[module.number]
@@ -122,7 +161,7 @@ def watch_turn(board, camera, modules, say=silent, again=""):
         else:
             say(f"Reading the drum of module {module.number}")
             try:
-                module.starts, module.photos = read_drum(*seen[module.number], module.turn, count)
+                read_letters(module, seen[module.number], board.letters)
             except Unclear as why:
                 module.problem = str(why)
                 unclear.append(module)

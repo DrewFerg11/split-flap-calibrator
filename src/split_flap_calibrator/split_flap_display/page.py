@@ -31,7 +31,10 @@ def work(command, board, camera, numbers, folder, say):
         if not m.problem:
             row["early"] = float(np.median(m.early))
             row["off"] = f"{np.abs(m.early).max():.2f} flap"  # one letter that is off is enough to need new stops
-            row["checked"] = len(board.letters) if m.number in seen or m.number in changed else 0
+            looked = m.recognized or m.number in seen or m.number in changed
+            row["checked"] = len(board.letters) - len(m.unchecked) if looked else 0
+            row["faults"] = [{"kind": "fault", "flap": f.name, "half": "both", "problem": f.problem} for f in m.faults]
+            row["faults"] += [{"kind": "unknown", "flap": letter} for letter in m.unchecked]
         row["verdict"] = verdict(m, board.letters, seen.get(m.number), changed.get(m.number), left.get(m.number))
         rows.append(row)
     result = {"command": command, "flaps_known": True, "note": MIXED_UP, "modules": rows}
@@ -43,18 +46,22 @@ def verdict(module, letters, seen, change, left):
     """(good, change or bad, the text). seen: the letters that a check found wrong."""
     if module.problem:
         return "bad", capital(module.problem)
+    printed = f"{len(module.faults)} {'flap is' if len(module.faults) == 1 else 'flaps are'} wrong"
+    right = "every letter is right" if module.recognized else "every flap is in its place"
     if change:
         if change.result == SAVED:
-            return "good", "Adjusted, and every letter is right"
+            return ("bad", f"Adjusted, but {printed}") if module.faults else ("good", f"Adjusted, and {right}")
         return "bad", capital(change.result) + (f" (wrong: {names(change.wrong)})" if change.wrong else "")
+    if module.faults and left in (None, IN_THE_MIDDLE):
+        return "bad", capital(printed)
     if left:
         return ("good", "Already right, so not changed") if left == IN_THE_MIDDLE else ("bad", capital(left))
     wrong = [letters[i] for i in module.wrong] if seen is None else seen
     if wrong:
         return "change", f"{len(wrong)} of {len(letters)} letters wrong: {names(wrong)}. Calibrate it"
     if np.abs(module.early).max() >= EDGE:
-        return "change", "Every letter right, but some only just. Calibrate it"
-    return "good", "Every letter right"
+        return "change", f"{capital(right)}, but some only just. Calibrate it"
+    return "good", capital(right)
 
 
 def capital(text):
