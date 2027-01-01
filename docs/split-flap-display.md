@@ -9,9 +9,9 @@ fall. It needs no flap list: the letters are always in the same order, so the on
 read get a second turn, which makes the run up to twice as long.
 
 **Used on two real displays so far,** through the web page, with and without Docker, and firmware v1.5.0 and v1.5.1. On one with 16
-modules and 37 flaps, every letter was right afterwards. It took 5 to 20 minutes. On one with a single row, five of eight modules were
-calibrated. The other three couldn't be read, and it isn't known why. Not yet tried on a real display: drums with 48 flaps, and the
-command line.
+modules and 37 flaps, every letter was right afterwards. It took 5 to 20 minutes. On one with a single row, five of eight modules
+were calibrated. The other three couldn't be read: they need motor repairs first. Not yet tried on a real display: drums with 48
+flaps, and the command line.
 
 ## Before you start
 

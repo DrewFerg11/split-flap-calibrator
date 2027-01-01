@@ -68,7 +68,7 @@ The project is in early development.
 |---|---|---|
 | Simulated display | ✅ Works | ✅ Works |
 | Real firmware in an emulator | ✅ Works | ✅ Works |
-| Real display | 🟡 Partly: an earlier version of the method was tested on nine modules | ✅ 37 flaps: calibrated all 16 modules of one display<br>🟡 On another, five of eight modules<br>🔲 48 flaps: not tried yet |
+| Real display | 🟡 Partly: an earlier version of the method was tested on nine modules | ✅ 37 flaps: calibrated all 16 modules of a dual-row display, and five of eight on a single row. The other three need motor repairs<br>🔲 48 flaps: not tried yet |
 
 ## Learn more
 
