@@ -16,7 +16,7 @@ backup/
 *.webp
 *.gif
 *.mp4
-# Only pictures without a room in them
+# One that shows a room needs its owner's OK first
 !docs/images/*.webp
 
 # Local notes

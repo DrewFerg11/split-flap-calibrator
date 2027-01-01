@@ -6,6 +6,10 @@
 
 [Three ways to calibrate](#three-ways-to-calibrate) · [split-flap guide](docs/split-flap.md) · [Split-Flap-Display guide](docs/split-flap-display.md) · [How it works](docs/design.md) · [Discord](https://discord.gg/Bp3BUVTgJx)
 
+<img src="docs/images/display.webp" width="850" alt="Left: a webcam on a desk watches a real display, whose 16 modules turn through the alphabet and the numbers. Right: the calibrator's page shows what the webcam sees and how far it is, and then marks all 16 modules as fine">
+
+<sub>A real display and what the calibrator sees, much faster than real. The two sides are from two runs.</sub>
+
 [![latest release](https://img.shields.io/github/v/release/DrewFerg11/split-flap-calibrator?include_prereleases&sort=semver&label=release&color=3f68a3&labelColor=161616)](https://github.com/DrewFerg11/split-flap-calibrator/releases)
 [![tests](https://img.shields.io/github/actions/workflow/status/DrewFerg11/split-flap-calibrator/ci-test.yml?branch=main&label=tests&logo=github&logoColor=white&labelColor=161616)](https://github.com/DrewFerg11/split-flap-calibrator/actions/workflows/ci-test.yml)
 [![Docker image](https://img.shields.io/github/actions/workflow/status/DrewFerg11/split-flap-calibrator/ci-docker.yml?branch=main&label=Docker%20image&logo=docker&logoColor=white&labelColor=161616)](https://github.com/DrewFerg11/split-flap-calibrator/actions/workflows/ci-docker.yml)
@@ -14,17 +18,13 @@
 [![Works with split-flap](https://img.shields.io/badge/works%20with-split--flap-3f7d5e?labelColor=161616)](docs/split-flap.md)
 [![Works with Split-Flap-Display, firmware v1.5.0 or newer](https://img.shields.io/badge/works%20with-Split--Flap--Display%20v1.5.0%2B-3f68a3?labelColor=161616)](docs/split-flap-display.md)
 
-<img src="docs/images/calibrate.webp" width="850" alt="The web page: turn on the camera, connect to the display, press Start, and the report says that all 16 modules are fine">
-
-<sub>The web page with a simulated display. The waiting is cut short: a real calibration takes about 5 minutes.</sub>
-
 </div>
 
 No two split-flap modules are built exactly alike, so a new one often stops a little early, a little late, or on the wrong flap.
 The calibrator turns each module, watches its flaps fall, and saves the settings that put every stop in the middle of its flap.
 
 - **Any webcam:** in your browser, from the command line, or with an AI agent
-- **All modules at once:** 16 modules took about 5 minutes on a real display
+- **All modules at once:** 16 modules took 5 to 20 minutes on a real display
 - **Checks its own work:** it looks at the flaps again after saving, and puts back what didn't work
 - **Safe to try:** measuring saves nothing, and a calibration can be undone
 - **No AI needed, no cloud:** it compares pictures on your own computer
@@ -51,6 +51,14 @@ They all measure in the same way. Pick the one that suits you:
 | **3. [AI agent](docs/ai-agent.md)** | An agent types those commands for you and explains the results | People who already use a coding agent |
 
 Each page has the steps from start to finish. For all three you need a webcam that can see the display.
+
+<div align="center">
+
+<img src="docs/images/calibrate.webp" width="850" alt="The web page: turn on the camera, connect to the display, press Start, and the report says that all 16 modules are fine">
+
+<sub>The web page, here with a simulated display. The waiting is cut short.</sub>
+
+</div>
 
 ## Project status
 

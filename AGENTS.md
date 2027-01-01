@@ -9,7 +9,8 @@ Companion to [split-flap](https://github.com/DrewFerg11/split-flap). Read [docs/
   check that its license allows the use. Ask people before quoting or naming them from a chat.
 - **Protect people's privacy.** Camera pictures can show the room, and controller backups include the Wi-Fi name, so both stay
   out of git: `runs/`, `backup/` and image files are ignored; never use `git add -f`. Test data is numbers or drawn pictures.
-  Only `docs/images/` holds pictures, without a room in them. `tests/film_page.py` makes those of the web page.
+  Only `docs/images/` holds pictures. One that shows a room needs its owner's OK first.
+  `tests/film_page.py` makes all but `display.webp`, which shows a real display.
 - **Measuring never saves a setting.** Moves go through the allow-list in `board.py`. Code that writes settings must
   save the old ones first, be able to put them back, and leave a module alone when the result is unclear.
 - **One pull request per change**, titled with Conventional Commits (`feat: ...`, `fix: ...`, `docs: ...`). Never merge, tag
