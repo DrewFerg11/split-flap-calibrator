@@ -2,7 +2,7 @@
 
 # Split-Flap Calibrator
 
-**Point a webcam at your split-flap display and press Start. Every module ends up stopping on the right flap.**
+**Automatic calibration for split-flap displays, using a webcam to find where every module should stop.**
 
 [Three ways to calibrate](#three-ways-to-calibrate) · [split-flap guide](docs/split-flap.md) · [Split-Flap-Display guide](docs/split-flap-display.md) · [How it works](docs/design.md) · [Discord](https://discord.gg/Bp3BUVTgJx)
 
