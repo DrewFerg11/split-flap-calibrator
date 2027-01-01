@@ -14,7 +14,7 @@ Split-Flap-Display, use [the section about it](#split-flap-display) instead of s
 - **Ask before you open a picture.** It can show the room, and opening it may send it to the company that runs you. The person can
   look at the file instead. Never commit, upload or post pictures or the files in `backup/`.
 - **Ask which camera to use** rather than trying them all: one may be a phone or face someone.
-- **Don't cut a run short.** Give `calibrate` 20 minutes or run it in the background. If it was killed, run `sfcal undo`.
+- **Don't cut a run short.** Give `calibrate` 40 minutes or run it in the background. If it was killed, run `sfcal undo`.
 - **Report what the command printed.** If a module was left alone, say so and give the reason.
 
 ## 1. Prepare

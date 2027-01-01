@@ -169,8 +169,8 @@ Before v1.5.1, the display's `/settings` answer also had the Wi-Fi password in i
 kept.
 
 **Tested:** with simulated drums, some of them spaced as measured on a real display, and with the real firmware in its emulator (see
-[emulator.md](emulator.md)). On one real display it calibrated 15 modules with 37 flaps from scratch, twice. Drums with 48 flaps have only
-been simulated.
+[emulator.md](emulator.md)). On one real display it calibrated 15 modules with 37 flaps from scratch, twice, and later all 16. On
+another, it calibrated five of eight modules and couldn't read the other three. Drums with 48 flaps have only been simulated.
 
 ## Tested on recordings
 

@@ -13,6 +13,11 @@ runs/
 backup/
 *.jpg
 *.png
+*.webp
+*.gif
+*.mp4
+# One that shows a room needs its owner's OK first
+!docs/images/*.webp
 
 # Local notes
 CLAUDE.local.md
