@@ -2,13 +2,13 @@
 
 # Split-Flap Calibrator
 
-**Point a webcam at your split-flap display and press Start. Every module ends up stopping on the right flap.**
+**Automatic calibration for split-flap displays, using a webcam to find where every module should stop.**
 
 [Three ways to calibrate](#three-ways-to-calibrate) · [split-flap guide](docs/split-flap.md) · [Split-Flap-Display guide](docs/split-flap-display.md) · [How it works](docs/design.md) · [Discord](https://discord.gg/Bp3BUVTgJx)
 
 <img src="docs/images/display.webp" width="850" alt="Left: a webcam on a desk watches a real display, whose 16 modules turn through the alphabet and the numbers. Right: the calibrator's page shows what the webcam sees and how far it is, and then marks all 16 modules as fine">
 
-<sub>A real display and what the calibrator sees, much faster than real. The two sides are from two runs.</sub>
+<sub>A real display and what the calibrator sees</sub>
 
 [![latest release](https://img.shields.io/github/v/release/DrewFerg11/split-flap-calibrator?include_prereleases&sort=semver&label=release&color=3f68a3&labelColor=161616)](https://github.com/DrewFerg11/split-flap-calibrator/releases)
 [![tests](https://img.shields.io/github/actions/workflow/status/DrewFerg11/split-flap-calibrator/ci-test.yml?branch=main&label=tests&logo=github&logoColor=white&labelColor=161616)](https://github.com/DrewFerg11/split-flap-calibrator/actions/workflows/ci-test.yml)
@@ -68,7 +68,7 @@ The project is in early development.
 |---|---|---|
 | Simulated display | ✅ Works | ✅ Works |
 | Real firmware in an emulator | ✅ Works | ✅ Works |
-| Real display | 🟡 Partly: an earlier version of the method was tested on nine modules | ✅ 37 flaps: calibrated all 16 modules of one display<br>🟡 On another, five of eight modules<br>🔲 48 flaps: not tried yet |
+| Real display | 🟡 Partly: an earlier version of the method was tested on nine modules | ✅ 37 flaps: calibrated every module with a working motor, on a dual-row and a single-row display<br>🔲 48 flaps: not tried yet |
 
 ## Learn more
 

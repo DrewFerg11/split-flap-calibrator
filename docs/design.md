@@ -170,7 +170,8 @@ kept.
 
 **Tested:** with simulated drums, some of them spaced as measured on a real display, and with the real firmware in its emulator (see
 [emulator.md](emulator.md)). On one real display it calibrated 15 modules with 37 flaps from scratch, twice, and later all 16. On
-another, it calibrated five of eight modules and couldn't read the other three. Drums with 48 flaps have only been simulated.
+another, it calibrated five of eight modules. The other three couldn't be read and need motor repairs first. Drums with 48 flaps
+have only been simulated.
 
 ## Tested on recordings
 
