@@ -66,9 +66,9 @@ The project is in early development.
 
 | Part | split-flap | Split-Flap-Display |
 |---|---|---|
-| Simulated display | Works | Works |
-| Real firmware in an emulator | Works | Works |
-| Real display | An earlier version of the method was tested on nine modules | Calibrated 16 modules with 37 flaps, in Docker. Not tried with 48 flaps |
+| Simulated display | ✅ Works | ✅ Works |
+| Real firmware in an emulator | ✅ Works | ✅ Works |
+| Real display | 🟡 Partly: an earlier version of the method was tested on nine modules | ✅ 37 flaps: calibrated all 16 modules of one display<br>🟡 On another, five of eight modules<br>🔲 48 flaps: not tried yet |
 
 ## Learn more
 
