@@ -21,8 +21,8 @@ ROUGH = 0.01  # mm a corner may be off its line before it is kept
 def triangles(file):
     data = file.read_bytes()
     count = int.from_bytes(data[80:84], "little")
-    facets = np.frombuffer(data, np.dtype([("normal", "<3f4"), ("corners", "<(3,3)f4"), ("more", "<u2")]), count, 84)
-    return facets["corners"]
+    facet = np.dtype([("normal", "<f4", 3), ("corners", "<f4", (3, 3)), ("more", "<u2")])
+    return np.frombuffer(data, facet, count, 84)["corners"]
 
 
 def straight(before, here, after):
