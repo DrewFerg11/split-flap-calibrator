@@ -8,7 +8,7 @@
 
 <img src="docs/images/display.webp" width="850" alt="Left: a webcam on a desk watches a real display, whose 16 modules turn through the alphabet and the numbers. Right: the calibrator's page shows what the webcam sees and how far it is, and then marks all 16 modules as fine">
 
-<sub>A real display and what the calibrator sees, much faster than real. The two sides are from two runs.</sub>
+<sub>A real display and what the calibrator sees</sub>
 
 [![latest release](https://img.shields.io/github/v/release/DrewFerg11/split-flap-calibrator?include_prereleases&sort=semver&label=release&color=3f68a3&labelColor=161616)](https://github.com/DrewFerg11/split-flap-calibrator/releases)
 [![tests](https://img.shields.io/github/actions/workflow/status/DrewFerg11/split-flap-calibrator/ci-test.yml?branch=main&label=tests&logo=github&logoColor=white&labelColor=161616)](https://github.com/DrewFerg11/split-flap-calibrator/actions/workflows/ci-test.yml)
