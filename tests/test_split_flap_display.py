@@ -68,7 +68,7 @@ def test_drums_spaced_as_on_a_real_display():
 
 
 def test_modules_without_a_clear_answer_get_a_problem_and_the_others_a_result():
-    display = SimDisplay(columns=4)
+    display = SimDisplay(columns=4, default=False)
     drums = display.drums
     drums[1].enabled = False
     drums[2].jog = lambda steps: None  # its gear is broken

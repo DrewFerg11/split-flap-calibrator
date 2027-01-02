@@ -100,7 +100,7 @@ def test_a_split_flap_display_from_the_page(serve):
     assert answer["pictures"] == pytest.approx(state["pictures"], rel=0.1)  # for the progress bar
     first, second = state["result"]["modules"]
     assert first["verdict"][0] == "change" and "37 of 37 letters wrong: blank A B" in first["verdict"][1]
-    assert second["verdict"] == ["good", "Every letter right"] and second["checked"] == 37
+    assert second["verdict"] == ["good", "Every letter is right"] and second["checked"] == 37
     assert display.calibration(1)["flaps"] == []
 
     page.start("calibrate", [1])

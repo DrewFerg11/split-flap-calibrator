@@ -31,8 +31,13 @@ It also holds **Archivo**, Copyright 2020
 
 [Split-Flap-Display](https://github.com/DrewFerg11/Split-Flap-Display) is a fork of
 [jhoff/Split-Flap-Display](https://github.com/jhoff/Split-Flap-Display), and its hardware was designed by
-[Morgan Manly](https://github.com/ManlyMorgan/Split-Flap-Display). The calibrator talks to its web API and contains none of its code
-or models.
+[Morgan Manly](https://github.com/ManlyMorgan/Split-Flap-Display). The calibrator talks to its web API and contains none of its code.
+
+It does contain the shapes of its letters: `src/split_flap_calibrator/split_flap_display/default-flaps.json` is adapted from the print
+files of the 37 flaps, **Split-Flap-Display, © [Morgan Manly](https://github.com/ManlyMorgan/Split-Flap-Display)**,
+licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). Changes: only the outlines of the printed
+letters were taken from the 3D files in `STL/Flaps`, both halves of each letter were put together, and points on straight lines were
+left out. `tests/outline_flaps.py` does this.
 
 ## Commercial use
 

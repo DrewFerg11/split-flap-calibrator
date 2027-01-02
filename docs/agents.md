@@ -78,7 +78,7 @@ sfcal undo --port COM6
 ## Split-Flap-Display
 
 Ask the person to let the display show a fixed text, not a clock, a date or several words. Modules are counted from the top left, row
-by row. No flap list is needed:
+by row. No flap list is needed, because it knows the default flaps:
 
 ```bash
 sfcal measure   --port http://192.168.1.21 --camera 0 --exposure -6 --modules 1-16
@@ -92,6 +92,8 @@ sfcal undo      --port http://192.168.1.21
   letters are wrong: read the output.
 - `calibrate` keeps the old stops in `backup/`, saves one for every letter, looks at every letter, and puts the old ones back on a
   module with a wrong letter. It exits with 0 when every module is fine.
+- `module 1, flap E/F: this is the I/J flap` means a flap is in the wrong place: tell the person. Calibrating works all the same,
+  but `calibrate` then exits with 1. `Not the default flaps` means another font, so what is printed wasn't checked.
 - Afterwards the letters are mixed up. Tell the person to send the display a text.
 
 What can go wrong: `the display also moved by itself` means it was showing a clock or several words. `can't be calibrated yet: update

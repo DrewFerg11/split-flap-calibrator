@@ -30,8 +30,23 @@ def report(modules, letters, seen=None):
         usual = float(np.median(m.early))
         uneven = float(np.abs(m.early - usual).max())
         wrong = [letters[i] for i in m.wrong] if seen is None else seen[m.number]
-        result = f"wrong: {names(wrong)}" if wrong else "every letter right"
+        result = f"wrong: {names(wrong)}" if wrong else "every flap in its place"
         print(f"{m.number:>6}  {len(wrong):>9}  {usual:>+9.2f} flap  {uneven:>4.2f} flap   {result}")
+
+
+def report_flaps(modules):
+    """What is printed on the flaps, against the default ones."""
+    measured = [m for m in modules if not m.problem]
+    for m in measured:
+        for fault in m.faults:
+            print(f"module {m.number}, flap {fault.name}: {fault.problem}")
+    if recognized := [m for m in measured if m.recognized]:
+        right = sum(not m.faults for m in recognized)
+        print(f"Compared with the default flaps: {right} of {len(recognized)} modules have every flap right.")
+        if recognized[0].unchecked:
+            print(f"The default flaps don't have these, so they weren't compared: {' '.join(recognized[0].unchecked)}")
+    if other := [str(m.number) for m in measured if not m.recognized]:
+        print(f"Not the default flaps, so the letters weren't compared: module {', '.join(other)}")
 
 
 def report_changes(modules, changes, left):
@@ -51,12 +66,14 @@ def run(command, board, camera, numbers, folder):
     if command == "calibrate":
         modules, changes, left, _ = calibrate(board, camera, numbers, folder)
         report_changes(modules, changes, left)
+        report_flaps(modules)
         print(MIXED_UP)
         fine = all(c.result == SAVED for c in changes) and all(why == IN_THE_MIDDLE for why in left.values())
-        return 0 if fine else 1
+        return 0 if fine and not any(m.faults for m in modules) else 1
     modules = measure(board, camera, numbers)
     measured = [m for m in modules if not m.problem]
     report(modules, board.letters, show_all(board, camera, measured) if command == "check" and measured else None)
+    report_flaps(modules)
     print(f"No settings were saved. {MIXED_UP}")
     return 0 if len(measured) == len(modules) else 1
 
