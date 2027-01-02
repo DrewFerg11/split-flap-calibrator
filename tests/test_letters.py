@@ -58,6 +58,20 @@ def test_a_flap_is_told_from_every_other_one():
         assert {f.name: f.problem for f in find_faults(changed, place)} == expected
 
 
+def test_a_flap_that_is_in_back_to_front():
+    """As tried on a real display with the 8/9 flap, which then looked like a 6 and an 8."""
+    photos = drawn()
+    place = recognize(photos, L, BOX)
+    for start in range(3):
+        changed = [photo.copy() for photo in photos]
+        flipped = range(start, 36, 3)
+        for n in flipped:
+            changed[n][:SPLIT] = photos[n + 1][SPLIT:][::-1, ::-1]
+            changed[n + 1][SPLIT:] = photos[n][:SPLIT][::-1, ::-1]
+        found = {f.flap: f.problem for f in find_faults(changed, place)}
+        assert found == dict.fromkeys(flipped, "it is in back to front")
+
+
 def test_a_flap_without_print():
     photos = drawn()
     photos[5][:SPLIT] = photos[6][SPLIT:] = 25
@@ -119,12 +133,16 @@ def test_wrong_flaps_do_not_keep_a_module_from_being_calibrated(tmp_path, capsys
 def test_what_the_page_says(tmp_path):
     display = SimDisplay(columns=1)
     display.drums[1].printed[7] = 8
+    display.drums[1].turned.add(20)
     first, second = page.work("calibrate", display, display, [1, 2], tmp_path, lambda text: None)["modules"]
-    assert first["verdict"] == ("bad", "Adjusted, but 1 flap is wrong") and first["checked"] == 37
-    assert first["faults"] == [{"kind": "fault", "flap": "G/H", "half": "both", "problem": "this is the H/I flap"}]
+    assert first["verdict"] == ("bad", "Adjusted, but 2 flaps are wrong") and first["checked"] == 37
+    assert [(f["flap"], f["problem"]) for f in first["faults"]] == [
+        ("G/H", "this is the H/I flap"),
+        ("T/U", "it is in back to front"),
+    ]
     assert second["verdict"] == ("good", "Adjusted, and every letter is right")
     first, second = page.work("measure", display, display, [1, 2], tmp_path, lambda text: None)["modules"]
-    assert (first["verdict"], second["verdict"]) == (("bad", "1 flap is wrong"), ("good", "Every letter is right"))
+    assert (first["verdict"], second["verdict"]) == (("bad", "2 flaps are wrong"), ("good", "Every letter is right"))
 
 
 def test_what_the_page_says_about_another_font(tmp_path):

@@ -38,6 +38,7 @@ class Drum:
     def __init__(self, rng, letters, worst, uneven):
         self.letters = letters
         self.printed = list(range(len(letters)))  # the flap in each place: change it to put in a wrong one
+        self.turned = set()  # the places with a flap that is in back to front
         self.turn = rng.choice((STEPS, STEPS, STEPS - 10))  # not every motor of this kind has the same gears
         self.flap = self.turn / len(letters)
         # Without calibration the firmware puts the middle of the first flap here.
@@ -141,10 +142,15 @@ class SimDisplay:
 
     def ink(self, number, place):
         """What the flaps at a place of a drum show: a top half, and the bottom half on the back of the one before."""
-        printed, split = self.drums[number].printed, HEIGHT // 2
-        top = print_flap(self.letters[printed[place]], self.default)
-        bottom = print_flap(self.letters[(printed[place - 1] + 1) % len(printed)], self.default)
-        return np.vstack([top[:split], bottom[split:]])
+        drum, split = self.drums[number], HEIGHT // 2
+
+        def half(place, back):
+            turned = place in drum.turned
+            letter = (drum.printed[place] + (back != turned)) % len(drum.printed)
+            ink = print_flap(self.letters[letter], self.default)
+            return ink[::-1, ::-1] if turned else ink
+
+        return np.vstack([half(place, False)[:split], half((place - 1) % len(drum.printed), True)[split:]])
 
     def picture(self):
         image = np.full((2 * (HEIGHT + 90) + 10, self.columns * (WIDTH + 24) + 70), 45, np.float32)

@@ -92,7 +92,7 @@ sfcal undo      --port http://192.168.1.21
   letters are wrong: read the output.
 - `calibrate` keeps the old stops in `backup/`, saves one for every letter, looks at every letter, and puts the old ones back on a
   module with a wrong letter. It exits with 0 when every module is fine.
-- `module 1, flap E/F: this is the I/J flap` means a flap was put in the wrong place: tell the person. Calibrating works all the same,
+- `module 1, flap E/F: this is the I/J flap` means a flap is in the wrong place: tell the person. Calibrating works all the same,
   but `calibrate` then exits with 1. `Not the default flaps` means another font, so what is printed wasn't checked.
 - Afterwards the letters are mixed up. Tell the person to send the display a text.
 

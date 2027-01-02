@@ -17,7 +17,7 @@ from ..match import FINE, View, find_place, read_ink, score, shrink
 
 SHAPES = Path(__file__).parent / "default-flaps.json"
 SOME = 3  # every third picture is enough to tell where the drum is
-# In 80 turns of real modules, each half scored at least 0.84 and no other flap came closer than 0.05.
+# In 95 turns of real modules, each half scored at least 0.83 and no other flap came closer than 0.04.
 GOOD, BETTER = 0.75, 0.03
 EMPTY = 0.3  # a half with less than this part of its print is blank
 
@@ -59,7 +59,12 @@ def find_faults(photos, place):
     drum, drawn = place.drum, shrink(place.drum, FINE)
     count = len(drawn)
     inks = read_ink([photo.astype(np.float32) for photo in photos], place.view, drum.width)
-    fits = np.array([[score(ink, arts) or (np.nan, np.nan) for arts in drawn] for ink in inks])
+    # A flap put in back to front shows the print of its other side, upside down.
+    upside_down = [{height: art[::-1, ::-1].copy() for height, art in arts.items()} for arts in drawn]
+    fits, turned = (
+        np.array([[score(ink, arts) or (np.nan, np.nan) for arts in flaps] for ink in inks])
+        for flaps in (drawn, upside_down)
+    )
     names = ["blank" if flap.label == " " else flap.label for flap in drum.flaps]
 
     def both(n):
@@ -68,12 +73,19 @@ def find_faults(photos, place):
     faults = []
     for n in range(count):
         after = (n + 1) % count
-        # How well the two halves that this flap carries fit the two halves of every flap there is.
-        halves = np.stack([fits[n, :, 0], np.roll(fits[after, :, 1], -1)], axis=1)
+        # How well the two halves that this flap shows fit every flap there is, and then every one back to front.
+        halves = np.vstack(
+            [
+                np.stack([fits[n, :, 0], np.roll(fits[after, :, 1], -1)], axis=1),
+                np.stack([np.roll(turned[n, :, 0], -1), turned[after, :, 1]], axis=1),
+            ]
+        )
         whole = np.nan_to_num(halves.mean(axis=1), nan=-1)
         other = int(whole.argmax())
         if halves[other].min() >= GOOD and whole[other] >= halves[n].mean() + BETTER:  # never true for a nan
-            faults.append(Fault(n, both(n), f"this is the {both(other)} flap"))
+            around, other = divmod(other, count)
+            which = f"this is the {both(other)} flap" + (", back to front" if around else "")
+            faults.append(Fault(n, both(n), "it is in back to front" if other == n else which))
             continue
         problems = []
         for side, letter in enumerate((n, after)):

@@ -139,19 +139,23 @@ the best fit counts. That took the weakest fall of a module from about 1.5 times
 between 2.7 and 5.9 times. It has to be 2.
 
 **Which flap is which.** The shapes of the 37 default flaps are included, taken from the print files. The pictures of a turn are
-compared with them in the same way as [above](#recognizing-flaps). That gives the place on the drum, also when some flaps are wrong. When it isn't clearly these flaps, such as with another font, the blank flap tells: a drum has exactly one, and
-the order of the letters is fixed. Only the part of the picture that differs between the flaps is looked at then, because the rest can
-be the frame. On a real display, the blank flap had less than half of the contrast of the next emptiest one, on all 15 modules.
+compared with them in the same way as [above](#recognizing-flaps). That gives the place on the drum, also when some flaps are wrong.
+When it isn't clearly these flaps, such as with another font, the blank flap tells: a drum has exactly one, and the order of the
+letters is fixed. Only the part of the picture that differs between the flaps is looked at then, because the rest can be the frame.
+On a real display, the blank flap had less than half of the contrast of the next emptiest one, on all 15 modules.
 
-**Is it the right flap?** A printed flap has the top half of one letter on its front and the bottom half of the next one on its back.
-Both halves are compared with those of every default flap. If another one fits better, that is its name. If none fits, the half that
-doesn't is named. Looking at whole flaps is needed: the top halves of P and R are nearly the
-same, and so are the bottom halves of E and L.
+**Is it the right flap?** A printed flap has the top half of one letter on its front and the bottom half of the next one on its
+back. Both halves are compared with those of every default flap. If another one fits better, that is its name. If none fits, the
+half that doesn't is named. Looking at whole flaps is needed: the top halves of P and R are nearly the same, and so are the bottom
+halves of E and L.
 
-The limits come from 80 turns of real modules, all with the right flaps. Every half scored at least 0.84, where 0.75 is needed, and
-no other flap came closer than 0.05, where 0.03 is needed. Putting the pictures of each flap in the place of each other one, in all of
-these, gave 106,560 wrong flaps: all were found and got the right name. That was done with the recorded pictures: no wrong flap has
-been put in a real display yet.
+A flap can also be in back to front. Then it shows the print of its other side, upside down, so every default flap is compared that
+way too. On a real display, the 8/9 flap was turned round on purpose. It showed a 6 and an 8, and the first version took it for the
+5/6 flap.
+
+The limits come from 95 turns of real modules with the right flaps. Every half scored at least 0.83, where 0.75 is needed, and no
+other flap came closer than 0.04, where 0.03 is needed. In the pictures of all these turns, each flap was then replaced by each other
+one, and by each one back to front: 256,595 wrong flaps, and all got the right name.
 
 It uses the pictures that the turn takes anyway. The extra characters of a drum with 48 flaps have no shapes, so they aren't compared.
 
